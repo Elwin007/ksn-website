@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="description" content="Buy and sell tickets to concerts, parties, festivals, sports and comedy in Rwanda. Pay with MTN MoMo, Airtel Money or card.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header data-header="overlay"></header>
+  <div class="header-gap" aria-hidden="true"></div>
+
+  <section class="wrap feat" aria-label="Featured">
+    <div class="banners">
+      <div class="slider" id="slider"></div>
+      <a class="side-banner" href="#events"><img src="assets/banner-buy-sell.jpg" alt="Buy &amp; Sell Tickets. Enjoy seamless ways to get tickets to your favorite events in Rwanda. KSN."></a>
+    </div>
+  </section>
+
+  <main>
+    <div id="events" class="wrap">
+      <div class="events-head">
+        <h2>Upcoming events</h2>
+        <div class="tabs" role="tablist" aria-label="Date" id="whens"></div>
+      </div>
+      <div class="pills" id="cats" aria-label="Category"></div>
+      <div class="empty" id="empty" hidden>No events match these filters yet. Try another date or category.</div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <section class="wrap org">
+      <div class="org-box">
+        <div class="org-copy">
+          <span class="eyebrow">For organizers</span>
+          <h2>Sell tickets for your event on KSN</h2>
+          <p>Create your event page, set ticket tiers, take MoMo, Airtel Money and card payments, and scan tickets at the door.</p>
+          <a class="btn" href="login.html">Start selling</a>
+        </div>
+        <ol class="steps">
+          <li><b>1</b>Create your event and ticket tiers</li>
+          <li><b>2</b>Share your link and sell online</li>
+          <li><b>3</b>Scan QR tickets and get paid out</li>
+        </ol>
+      </div>
+    </section>
+    <div style="height:72px"></div>
+  </main>
+
+  <footer data-footer></footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, state = { when: 'all', cat: 'All', slide: 0 };
+
+  /* ---- banner slider ---- */
+  var banners = SITE.banners, slider = $('#slider'), timer;
+  slider.innerHTML = banners.map(function (b, i) {
+    // a banner is only a link when it has an href; otherwise it is just a photo
+    var img = '<img src="' + KSN.esc(b.src) + '" alt="' + KSN.esc(b.alt) + '">';
+    return b.href ? '<a class="slide' + (i ? '' : ' on') + '" href="' + KSN.esc(b.href) + '">' + img + '</a>'
+                  : '<div class="slide' + (i ? '' : ' on') + '">' + img + '</div>';
+  }).join('') + (banners.length > 1 ?
+    '<button type="button" class="slide-arrow prev" aria-label="Previous banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+    '<button type="button" class="slide-arrow next" aria-label="Next banner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' +
+    '<div class="dots">' + banners.map(function (b, i) { return '<button type="button" aria-label="Show banner ' + (i + 1) + '"' + (i ? '' : ' class="on"') + '><span></span></button>'; }).join('') + '</div>' : '');
+  function go(i) {
+    var n = banners.length; state.slide = (i + n) % n;
+    KSN.$$('.slide', slider).forEach(function (s, k) { s.classList.toggle('on', k === state.slide); });
+    KSN.$$('.dots button', slider).forEach(function (d, k) { d.classList.toggle('on', k === state.slide); });
+    restart();
+  }
+  function restart() { clearInterval(timer); if (banners.length > 1) timer = setInterval(function () { go(state.slide + 1); }, 5000); }
+  if (banners.length > 1) {
+    $('.prev', slider).onclick = function () { go(state.slide - 1); };
+    $('.next', slider).onclick = function () { go(state.slide + 1); };
+    KSN.$$('.dots button', slider).forEach(function (d, k) { d.onclick = function () { go(k); }; });
+    restart();
+  }
+
+  /* ---- filters ---- */
+  var whens = [['all', 'All dates'], ['today', 'Today'], ['tomorrow', 'Tomorrow'], ['weekend', 'This weekend']];
+  var cats = ['All'].concat(SITE.categories);
+  function renderFilters() {
+    $('#whens').innerHTML = whens.map(function (w) {
+      return '<button type="button" role="tab" data-when="' + w[0] + '" aria-selected="' + (w[0] === state.when) + '">' + w[1] + '</button>';
+    }).join('');
+    $('#cats').innerHTML = cats.map(function (c) {
+      return '<button type="button" class="pill" data-cat="' + c + '" aria-pressed="' + (c === state.cat) + '">' + c + '</button>';
+    }).join('');
+  }
+  $('#whens').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.when = b.dataset.when; render(); } });
+  $('#cats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.cat = b.dataset.cat; render(); } });
+
+  /* ---- grid ---- */
+  function render() {
+    renderFilters();
+    var list = KSN.upcoming().filter(function (e) {
+      return KSN.matchesWhen(e, state.when) && (state.cat === 'All' || e.cat === state.cat);
+    });
+    $('#grid').innerHTML = list.map(function (e) { return KSN.cardHTML(e, 'event.html?id=' + encodeURIComponent(e.id)); }).join('');
+    $('#empty').hidden = list.length > 0;
+    $('#empty').textContent = KSN.upcoming().length
+      ? 'No events match these filters yet. Try another date or category.'
+      : 'No upcoming events yet. Check back soon for new events in Rwanda.';
+  }
+  render();
+
+  /* keep the list current: when the owner hides/shows an event or an organizer publishes/edits one
+     (in another tab), or when you come back to this tab */
+  window.addEventListener('storage', function (e) { if (!e.key || e.key === 'ksn-hidden-events' || e.key === 'ksn-my-events') render(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
+})();
+</script>
+</body>
+</html>

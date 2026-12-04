@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header data-header></header>
+
+  <main>
+    <div class="wrap" id="root" style="padding-top:28px;padding-bottom:72px;display:flex;flex-direction:column;gap:28px"></div>
+  </main>
+
+  <footer data-footer></footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, esc = KSN.esc, root = $('#root');
+  var e = KSN.findEvent(KSN.param('id')) || KSN.upcoming()[0];
+  if (e && KSN.isHidden(e.id)) e = null;   // hidden by the site owner
+  if (!e) {
+    root.innerHTML = '<div class="empty">This event could not be found. <a href="index.html#events">Browse upcoming events</a></div>';
+    return;
+  }
+  // if the owner hides this event while the page is open, take it down here too
+  KSN.watchHidden(e.id, function () { root.innerHTML = '<div class="empty">This event could not be found. <a href="index.html#events">Browse upcoming events</a></div>'; });
+  var dp = KSN.dateParts(e);
+  var q = {}, left = KSN.ticketsLeft(e);   // tickets still available per type
+  var cap = function (t) { return Math.min(SITE.maxPerTier, left[t.id]); };   // most you can pick of this type
+  var firstOpen = e.tiers.filter(function (t) { return left[t.id] > 0; })[0];
+  e.tiers.forEach(function (t) { q[t.id] = firstOpen && t.id === firstOpen.id ? 1 : 0; });
+  var availLabel = function (t) {
+    var n = left[t.id];
+    return n === Infinity ? '' : n <= 0 ? '<span class="t-out">Sold out</span>' : n <= 10 ? '<span class="t-few">Only ' + n + ' left</span>' : n + ' left';
+  };
+  var tierInfo = function (t) { return [KSN.money(t.price), esc(t.desc || ''), availLabel(t)].filter(Boolean).join(' · '); };
+  var past = KSN.hasEnded(e);   // exact end time, not just the date
+  var orgAcc = KSN.findByHandle(e.organizer), orgName = (orgAcc && orgAcc.name) || e.organizer;
+  var initials = orgName.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+  var mapSrc = 'https://www.google.com/maps?q=' + encodeURIComponent(e.address || e.venue) + '&output=embed';
+  var mapLink = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.address || e.venue);
+  var DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var dd = KSN.parseDate(e.date), dnum = dd.getDate();
+  var ord = dnum + ((dnum % 100 >= 11 && dnum % 100 <= 13) ? 'th' : ['th', 'st', 'nd', 'rd'][dnum % 10] || 'th');
+  var SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>';
+
+  /* layout: flyer on one side; countdown, name, date, venue and tickets on the other; details underneath */
+  root.innerHTML =
+    '<div class="ev-top">' +
+      '<div class="ev-left">' +
+        (e.poster
+          // click the flyer to see it full size
+          ? '<button type="button" class="ev-flyer ev-flyer-btn" aria-label="Open the flyer full size"><img src="' + esc(e.poster) + '" alt="Flyer for ' + esc(e.title) + '">' +
+              '<span class="ev-zoom" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span></button>'
+          : '<div class="ev-flyer no-img" style="background:' + esc(e.color || '#1A1A1A') + '"><span>' + esc(e.title) + '</span></div>') +
+        '<div class="ev-tags"><span class="ev-chip">' + esc(e.cat) + (e.age ? ' · ' + esc(e.age) : '') + '</span>' +
+          '<button type="button" class="ev-share" aria-label="Share this event">' + SHARE + '</button></div>' +
+      '</div>' +
+      '<div class="ev-right">' +
+        '<div class="cd-card" id="when"><div id="cd" aria-live="off"></div></div>' +
+        '<h1 class="ev-title">' + esc(e.title) + '</h1>' +
+        '<div class="ev-row"><span class="ev-cal"><small>' + dp.mon.toUpperCase() + '</small><b>' + dnum + '</b></span>' +
+          '<span class="ev-row-t"><b>' + DAYN[dd.getDay()] + ', ' + ord + '</b><small>' + KSN.time(e.start) + ' – ' + KSN.time(e.end) + '</small></span></div>' +
+        '<div class="ev-row"><span class="ev-pin"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>' +
+          '<span class="ev-row-t"><b>' + esc(e.venue) + '</b><a href="' + esc(mapLink) + '" target="_blank" rel="noopener">View on map ↗</a></span></div>' +
+      '<section class="tickets" aria-label="Tickets">' +
+        '<h2>Get tickets</h2>' +
+        e.tiers.map(function (t) {
+          return '<div class="tier" data-tier="' + esc(t.id) + '"><div class="info"><b>' + esc(t.name) + '</b><small class="t-info">' + tierInfo(t) + '</small></div>' +
+            '<div class="qty"><button type="button" class="minus" aria-label="Remove one ' + esc(t.name) + ' ticket">−</button>' +
+            '<output aria-live="polite">0</output>' +
+            '<button type="button" class="plus" aria-label="Add one ' + esc(t.name) + ' ticket">+</button></div></div>';
+        }).join('') +
+        '<div class="total-row"><span id="count"></span><strong id="total"></strong></div>' +
+        '<a class="btn btn-red btn-lg" id="buy" href="#">Get tickets</a>' +
+        '<span class="fine">' + (past ? 'This event has already taken place.' : 'Pay with MTN MoMo, Airtel Money or card') + '</span>' +
+      '</section>' +
+      '</div>' +
+    '</div>' +
+    // details underneath
+    '<div class="ev-more">' +
+      '<section class="sec"><h2>About this event</h2><p>' + esc(e.description || 'More details coming soon.') + '</p></section>' +
+      '<section class="sec"><h2>Location</h2>' +
+        '<iframe class="map" title="Map of ' + esc(e.venue) + '" src="' + mapSrc + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
+        '<span style="font-size:15px;color:#CCCCCC">' + esc(e.address || e.venue) + '</span></section>' +
+      // organizer: photo + name open their public profile (all the events they host)
+      '<section class="panel organizer"><a class="org-link" href="' + KSN.hostUrl(e.organizer) + '" aria-label="See all events by ' + esc(orgName) + '">' +
+        '<span class="avatar"' + (orgAcc && orgAcc.avatar ? ' style="background:url(\'' + esc(orgAcc.avatar) + '\') center / cover"' : '') + '>' + (orgAcc && orgAcc.avatar ? '' : esc(initials)) + '</span>' +
+        '<div class="who"><small>Organized by</small><b>' + esc(orgName) + '</b><span class="org-more">See all their events ›</span></div></a></section>' +
+    '</div>';
+
+  // share: the phone's share sheet where available, otherwise copy the link
+  /* flyer full size: dark screen, the whole flyer, ✕ / Esc / click outside to close */
+  var flyerBtn = $('.ev-flyer-btn', root);
+  if (flyerBtn) flyerBtn.addEventListener('click', function () {
+    KSN.viewImage(e.posterFull || e.poster, 'Flyer for ' + e.title, flyerBtn);   // the photo as the organizer uploaded it (before cropping)
+  });
+
+  $('.ev-share', root).addEventListener('click', function () {
+    var url = new URL('event.html?id=' + encodeURIComponent(e.id), location.href).href;
+    if (navigator.share) { navigator.share({ title: e.title, text: e.title + ' — tickets on KSN Events', url: url }).catch(function () {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+      function () { KSN.toast('Event link copied.'); }, function () { window.prompt('Copy this link:', url); });
+  });
+
+  // (organizers review their event on preview.html in their dashboard — this page is only for buyers)
+
+  /* countdown: ● STARTS IN  (days :) hrs : min : sec — ticks every second */
+  var cdTimer, times = KSN.eventTimes(e), two = function (n) { return (n < 10 ? '0' : '') + n; };
+  function tick() {
+    var box = $('#cd');
+    if (!box) return clearInterval(cdTimer);
+    var now = Date.now(), card = $('#when');
+    if (now >= times.end) {
+      box.innerHTML = '<div class="cd-head cd-ended">This event has ended</div>';
+      card.classList.add('is-ended');
+      if (!past) { past = true; Object.keys(q).forEach(function (k) { q[k] = 0; }); update(); }   // ended while the page was open: stop sales now
+      return clearInterval(cdTimer);
+    }
+    if (now >= times.start) {
+      box.innerHTML = '<div class="cd-head cd-live"><i aria-hidden="true"></i>Happening now</div>';
+      card.classList.add('is-live');
+      return;
+    }
+    var s = Math.floor((times.start - now) / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    var u = function (n, l) { return '<span class="cd-u"><b>' + n + '</b><small>' + l + '</small></span>'; }, sep = '<span class="cd-sep" aria-hidden="true">:</span>';
+    box.innerHTML = '<div class="cd-head"><i aria-hidden="true"></i>Starts in</div>' +
+      '<div class="cd-nums" aria-label="Starts in ' + (d ? d + ' days ' : '') + h + ' hours ' + m + ' minutes">' +
+        (d ? u(d, d === 1 ? 'Day' : 'Days') + sep : '') + u(two(h), 'Hrs') + sep + u(two(m), 'Min') + sep + u(two(sec), 'Sec') + '</div>';
+  }
+  tick(); cdTimer = setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+
+  function update() {
+    var count = 0, total = 0;
+    e.tiers.forEach(function (t) {
+      var n = q[t.id], row = $('[data-tier="' + t.id + '"]', root);
+      count += n; total += n * t.price;
+      $('output', row).textContent = n;
+      $('.minus', row).disabled = n <= 0;
+      $('.plus', row).disabled = n >= cap(t) || past;   // never more than are left (or the per-order limit)
+      row.classList.toggle('is-soldout', left[t.id] <= 0);
+    });
+    var soldOut = !past && e.tiers.every(function (t) { return left[t.id] <= 0; });
+    $('#count').textContent = count + (count === 1 ? ' ticket' : ' tickets');
+    $('#total').textContent = KSN.money(total);
+    var buy = $('#buy'), qs = e.tiers.filter(function (t) { return q[t.id] > 0; }).map(function (t) { return encodeURIComponent(t.id) + '=' + q[t.id]; });
+    buy.href = 'checkout.html?id=' + encodeURIComponent(e.id) + '&' + qs.join('&');
+    var off = count === 0 || past || soldOut, dead = past || soldOut;
+    buy.setAttribute('aria-disabled', off);
+    buy.style.opacity = off && !dead ? '.45' : '';
+    buy.style.pointerEvents = off ? 'none' : '';
+    // ended / sold out: the button can no longer be used and says so
+    buy.textContent = past ? 'Event has ended!' : soldOut ? 'Sold out' : 'Get tickets';
+    buy.classList.toggle('is-ended', dead);
+    if (dead) { buy.removeAttribute('href'); buy.setAttribute('role', 'button'); buy.tabIndex = -1; }
+    $('.tickets .fine', root).textContent = past ? 'Tickets are no longer on sale for this event.' : soldOut ? 'All tickets for this event have been sold.' : 'Pay with MTN MoMo, Airtel Money or card';
+  }
+  root.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.qty button');
+    if (b) {
+      var id = b.closest('[data-tier]').getAttribute('data-tier');
+      var tier = e.tiers.filter(function (t) { return t.id === id; })[0], adding = b.classList.contains('plus');
+      if (adding && q[id] >= cap(tier) && left[id] < SITE.maxPerTier) KSN.toast(left[id] <= 0 ? tier.name + ' is sold out.' : 'Only ' + left[id] + ' ' + tier.name + (left[id] === 1 ? ' ticket is' : ' tickets are') + ' left.');
+      q[id] = Math.max(0, Math.min(cap(tier), q[id] + (adding ? 1 : -1)));
+      update();
+    }
+  });
+  if (past) Object.keys(q).forEach(function (k) { q[k] = 0; });
+  // someone buys in another tab / tickets change: refresh what is left and lower picks that are now too many
+  function refreshLeft() {
+    left = KSN.ticketsLeft(e);
+    e.tiers.forEach(function (t) {
+      q[t.id] = Math.min(q[t.id], Math.max(0, cap(t)));
+      var info = $('[data-tier="' + t.id + '"] .t-info', root); if (info) info.innerHTML = tierInfo(t);
+    });
+    update();
+  }
+  window.addEventListener('storage', function (ev) { if (!ev.key || ev.key === 'ksn-orders' || ev.key === 'ksn-my-events') refreshLeft(); });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) refreshLeft(); });   // back from checkout
+  update();
+})();
+</script>
+</body>
+</html>

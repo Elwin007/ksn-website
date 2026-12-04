@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header data-header="organizer"></header>
+
+  <div class="dash">
+    <nav class="side" aria-label="Organizer menu">
+      <span class="side-title">Organizer dashboard</span>
+      <a href="overview.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
+      <a href="events.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</a>
+      <a href="scan.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan tickets</a>
+      <a href="organizer.html" class="side-create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
+    </nav>
+
+    <main class="dash-main">
+      <div class="ov">
+        <div class="ov-bar"><h1>User Settings</h1></div>
+
+        <div class="st">
+          <div class="st-tabs" role="tablist" aria-label="Settings sections">
+            <button type="button" role="tab" id="tab-account" aria-controls="panel-account" aria-selected="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0"/></svg>Account</button>
+            <button type="button" role="tab" id="tab-security" aria-controls="panel-security" aria-selected="false">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
+          </div>
+
+          <!-- ACCOUNT -->
+          <section class="st-panel" role="tabpanel" id="panel-account" aria-labelledby="tab-account">
+            <h2 class="st-title">Account</h2>
+            <div class="st-row">
+              <div><h3>Edit Account</h3>
+                <p class="st-sub">Change your username, name, email and telephone number anytime.</p></div>
+              <a class="btn btn-ghost st-edit" id="editAcc" href="profile.html#edit">Edit</a>
+            </div>
+
+            <hr class="st-hr">
+
+            <div class="st-danger">
+              <h3>Delete My Account</h3>
+              <p class="st-sub">Deleting your account is permanent. This action cannot be undone.</p>
+              <ul class="st-list">
+                <li>All of your content will be deleted.</li>
+                <li>You will no longer have access to your profile.</li>
+                <li>Your events will be removed from KSN Events.</li>
+              </ul>
+              <label class="st-check"><input type="checkbox" id="understand"> I understand that I will lose access to my account forever and this cannot be undone!</label>
+              <button type="button" class="btn st-delete" id="deleteAcc" disabled>Delete my account</button>
+            </div>
+          </section>
+
+          <!-- SECURITY -->
+          <section class="st-panel" role="tabpanel" id="panel-security" aria-labelledby="tab-security" hidden>
+            <h2 class="st-title">Security</h2>
+            <h3>Change Password</h3>
+            <p class="st-sub">You can change your password anytime by filling the details below</p>
+            <form class="st-form" id="pwForm" novalidate>
+              <label class="st-field"><span class="ce-req">Old Password</span>
+                <span class="st-input"><input name="old" type="password" autocomplete="current-password" placeholder="Old password">
+                <button type="button" class="st-eye" aria-label="Show old password"></button></span></label>
+              <label class="st-field"><span class="ce-req">New Password</span>
+                <span class="st-input"><input name="pw" type="password" autocomplete="new-password" placeholder="New password" minlength="8">
+                <button type="button" class="st-eye" aria-label="Show new password"></button></span></label>
+              <label class="st-field"><span class="ce-req">Re-type password</span>
+                <span class="st-input"><input name="pw2" type="password" autocomplete="new-password" placeholder="Confirm password" minlength="8">
+                <button type="button" class="st-eye" aria-label="Show confirm password"></button></span></label>
+              <p class="err" id="pwErr" role="alert"></p>
+              <button type="submit" class="btn btn-red st-btn">Change Password</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, $$ = KSN.$$;
+  var me = KSN.store.get('ksn-organizer', null);
+  if (!me) { location.replace('login.html'); return; }
+
+  /* ---- tabs (also #account / #security in the address) ---- */
+  function show(name) {
+    ['account', 'security'].forEach(function (n) {
+      var on = n === name;
+      $('#tab-' + n).setAttribute('aria-selected', on);
+      $('#tab-' + n).tabIndex = on ? 0 : -1;
+      $('#panel-' + n).hidden = !on;
+    });
+    history.replaceState(null, '', '#' + name);
+  }
+  $$('.st-tabs [role=tab]').forEach(function (t) {
+    t.addEventListener('click', function () { show(t.id.replace('tab-', '')); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault(); var next = t.id === 'tab-account' ? 'security' : 'account'; show(next); $('#tab-' + next).focus();
+      }
+    });
+  });
+  show(location.hash === '#security' ? 'security' : 'account');
+
+  /* ---- eye toggles ---- */
+  var EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12s3.5-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.5 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M3 3l18 18"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  $$('.st-eye').forEach(function (b) {
+    b.innerHTML = EYE_OFF;
+    b.addEventListener('click', function () {
+      var inp = b.parentElement.querySelector('input'), showPw = inp.type === 'password';
+      inp.type = showPw ? 'text' : 'password'; b.innerHTML = showPw ? EYE : EYE_OFF;
+      b.setAttribute('aria-label', b.getAttribute('aria-label').replace(showPw ? 'Show' : 'Hide', showPw ? 'Hide' : 'Show'));
+    });
+  });
+
+  /* ---- account: delete ---- */
+  $('#understand').onchange = function () { $('#deleteAcc').disabled = !this.checked; };
+  $('#deleteAcc').onclick = function () {
+    if (!$('#understand').checked) return;
+    // Yes = delete the account, No = cancel and stay on this page
+    KSN.confirmBox('Are you sure you want to delete your Account?', 'Your account, all your events, their ticket sales and your cash-out requests will be removed everywhere. This cannot be undone.').then(function (yes) {
+      if (yes) removeMyAccount();
+    });
+  };
+  function removeMyAccount() {
+    // remove only YOUR account and everything that belongs to it — other organizers' data stays
+    KSN.deleteAccountEverywhere(me);
+    try { localStorage.removeItem('ksn-organizer'); } catch (x) {}
+    location.replace('index.html');
+  }
+
+  /* ---- security ---- */
+  var pf = $('#pwForm');
+  // accounts made with "Continue with Google" have no password yet: they can set one (no old password)
+  var noPw = function () { return !me.pwHash && me.google; };
+  if (noPw()) pf.old.closest('.st-field').hidden = true;
+  pf.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    $$('.st-input', pf).forEach(function (s) { s.classList.remove('bad'); });
+    var fail = function (name, msg) { pf[name].closest('.st-input').classList.add('bad'); pf[name].focus(); $('#pwErr').textContent = msg; };
+    if (noPw()) {
+      if (pf.pw.value.length < 8) return fail('pw', 'Use a password with at least 8 characters.');
+      if (pf.pw2.value !== pf.pw.value) return fail('pw2', 'The passwords do not match.');
+      return KSN.hashPassword(pf.pw.value).then(function (h) {
+        me.pwHash = h; KSN.store.set('ksn-organizer', me);
+        pf.reset(); $('#pwErr').textContent = ''; pf.old.closest('.st-field').hidden = false;
+        KSN.toast('Password set. You can now also log in with your email or phone and this password.');
+      });
+    }
+    if (!pf.old.value) return fail('old', 'Enter your old password.');
+    if (pf.pw.value.length < 8) return fail('pw', 'Use a new password with at least 8 characters.');
+    if (pf.pw.value === pf.old.value) return fail('pw', 'The new password must be different from the old one.');
+    if (pf.pw2.value !== pf.pw.value) return fail('pw2', 'The passwords do not match.');
+    KSN.checkPassword(me, pf.old.value).then(function (ok) {
+      if (!ok) return fail('old', 'Your old password is not correct.');
+      return KSN.hashPassword(pf.pw.value).then(function (h) {
+        me.pwHash = h; KSN.store.set('ksn-organizer', me);
+        pf.reset(); $('#pwErr').textContent = '';
+        $$('.st-input', pf).forEach(function (s) { s.classList.remove('bad'); });
+        $$('.st-eye', pf).forEach(function (b) { var i = b.parentElement.querySelector('input'); if (i.type === 'text') b.click(); });
+        KSN.toast('Password changed.');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

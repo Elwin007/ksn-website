@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Organizer: check tickets at the door. Each QR code is checked (signature) and can be used only once. -->
+<div class="page">
+  <header data-header="organizer"></header>
+
+  <div class="dash">
+    <nav class="side" aria-label="Organizer menu">
+      <span class="side-title">Organizer dashboard</span>
+      <a href="overview.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
+      <a href="events.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</a>
+      <a href="scan.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan tickets</a>
+      <a href="organizer.html" class="side-create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
+    </nav>
+
+    <main class="dash-main">
+      <div class="ov">
+        <div class="ov-bar">
+          <h1>Scan tickets</h1>
+          <div class="ov-filters">
+            <label class="sr-only" for="evSel">Event</label>
+            <select class="ov-ctl sc-ev" id="evSel"></select>
+          </div>
+        </div>
+
+        <div class="sc-grid">
+          <section class="sc-card">
+            <div class="sc-cam" id="cam">
+              <video id="video" playsinline muted></video>
+              <span class="sc-frame" aria-hidden="true"></span>
+              <div class="sc-cam-off" id="camOff">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+                <span>Point the camera at the QR code on the ticket</span>
+              </div>
+            </div>
+            <div class="sc-cam-btns">
+              <button type="button" class="btn btn-red sc-btn" id="camBtn">Start camera</button>
+            </div>
+            <p class="sc-hint" id="camHint">Allow camera access when your browser asks.</p>
+            <form class="sc-manual" id="manual" novalidate>
+              <label class="sr-only" for="code">Ticket code</label>
+              <input class="in" id="code" placeholder="Or type the ticket code: KSN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="13">
+              <button type="submit" class="btn btn-ghost sc-btn">Check</button>
+            </form>
+          </section>
+
+          <section class="sc-card sc-side">
+            <div class="sc-result idle" id="result" role="status" aria-live="assertive">
+              <span class="sc-ic" aria-hidden="true">?</span>
+              <b>Ready to scan</b>
+              <small>Scan a ticket's QR code or type its code.</small>
+            </div>
+            <div class="sc-count" id="count"></div>
+            <h2 class="sc-h">Recent scans</h2>
+            <ol class="sc-recent" id="recent"><li class="sc-none">No scans yet.</li></ol>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, esc = KSN.esc;
+  var me = KSN.store.get('ksn-organizer', null);
+  if (!me) { location.replace('login.html'); return; }
+
+  /* your events (on now / coming soonest first) */
+  var mine = KSN.myEvents(me).slice().sort(function (a, b) {
+    var ea = KSN.hasEnded(a), eb = KSN.hasEnded(b);
+    return ea !== eb ? (ea ? 1 : -1) : ea ? (b.date + b.start).localeCompare(a.date + a.start) : (a.date + a.start).localeCompare(b.date + b.start);
+  });
+  var myIds = mine.map(function (e) { return e.id; });
+  $('#evSel').innerHTML = mine.length
+    ? mine.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.title) + ' · ' + KSN.dateParts(e).short + (KSN.hasEnded(e) ? ' (ended)' : '') + '</option>'; }).join('') + '<option value="all">All my events</option>'
+    : '<option value="">You have no events yet</option>';
+  var selected = function () { return $('#evSel').value; };
+
+  function updateCount() {
+    var ev = selected(), tks = KSN.tickets().filter(function (t) { return ev === 'all' ? myIds.indexOf(t.eventId) >= 0 : t.eventId === ev; });
+    var inn = tks.filter(function (t) { return KSN.ticketScan(t.id); }).length;
+    $('#count').innerHTML = '<b>' + inn + '</b> of <b>' + tks.length + '</b> tickets checked in';
+  }
+  $('#evSel').onchange = updateCount;
+  updateCount();
+
+  /* ---------- result ---------- */
+  var ICON = { ok: '✓', used: '!', bad: '✕', wrong: '!', idle: '?' };
+  function show(kind, title, lines, info) {
+    var r = $('#result');
+    r.className = 'sc-result ' + kind;
+    r.innerHTML = '<span class="sc-ic" aria-hidden="true">' + ICON[kind] + '</span><b>' + esc(title) + '</b>' + lines.map(function (l) { return '<small>' + l + '</small>'; }).join('') +
+      (info && info.length ? '<dl class="sc-info">' + info.map(function (row) { return '<div><dt>' + row[0] + '</dt><dd>' + esc(row[1]) + '</dd></div>'; }).join('') + '</dl>' : '');
+    var li = document.createElement('li');
+    li.className = kind;
+    var now = new Date();
+    li.innerHTML = '<span class="sc-dot"></span><span><b>' + esc(title) + '</b><small>' + (lines[0] || '') + '</small></span><time>' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '</time>';
+    var rec = $('#recent'), none = rec.querySelector('.sc-none'); if (none) none.remove();
+    rec.insertBefore(li, rec.firstChild);
+    while (rec.children.length > 12) rec.lastChild.remove();
+    feedback(kind === 'ok');
+    updateCount();
+  }
+  function feedback(good) {   // beep + vibrate so the door staff notice without looking
+    try {
+      var A = window.AudioContext || window.webkitAudioContext, ctx = feedback.ctx || (feedback.ctx = new A());
+      var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = good ? 880 : 220; o.type = good ? 'sine' : 'square';
+      g.gain.value = .08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + (good ? .15 : .4));
+    } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(good ? 80 : [120, 80, 120]);
+  }
+  var hhmm = function (iso) { var d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' on ' + KSN.dateParts({ date: iso.slice(0, 10) }).short; };
+
+  /* ---------- check one ticket ---------- */
+  function check(text) {
+    return KSN.verifyPayload(text).then(function (v) {
+      if (!v.ok) {
+        return show('bad', v.reason === 'notksn' ? 'NOT A KSN TICKET' : 'NOT VALID — FAKE TICKET',
+          [v.reason === 'notksn' ? 'This QR code is not a KSN Events ticket.' : 'This ticket was made up or changed. Do not let it in.']);
+      }
+      var ev = KSN.findEvent(v.eventId), t = KSN.findTicket(v.id);
+      if (myIds.indexOf(v.eventId) < 0) return show('bad', 'NOT YOUR EVENT', ['This ticket is for ' + esc(ev ? ev.title : 'another organizer\'s event') + '.']);
+      if (t && (t.eventId !== v.eventId || t.tierId !== v.tierId)) return show('bad', 'NOT VALID — FAKE TICKET', ['The details on this ticket do not match. Do not let it in.']);
+      var sel = selected();
+      if (sel && sel !== 'all' && sel !== v.eventId) return show('wrong', 'WRONG EVENT', ['This ticket is for <b>' + esc(ev ? ev.title : v.eventId) + '</b>, not the event you are scanning.']);
+      // names on version-2 QR codes are signed, so they must match the saved ticket too
+      if (t && v.v === 2 && (v.name !== String(t.label).replace(/[\r\n|]+/g, ' ').replace(/\s+/g, ' ').trim() || v.n !== t.n || v.of !== t.of)) return show('bad', 'NOT VALID — FAKE TICKET', ['The name on this ticket does not match. Do not let it in.']);
+      var name = (t && t.label) || v.name || 'Ticket holder';
+      var who = esc(name), what = (t ? esc(t.tier) + ' · Ticket ' + t.n + ' of ' + t.of + ' · ' : v.n ? (v.tier ? esc(v.tier) + ' · ' : '') + 'Ticket ' + v.n + ' of ' + v.of + ' · ' : '') + v.id;
+      // the ticket buyer's details, for the door staff
+      var info = [['Name', name], ['Bought by', (t && t.buyer) || v.buyer || '—'], ['Phone', (t && t.phone) || v.phone || '—']];
+      if (t && t.email) info.push(['Email', t.email]);
+      info.push(['Ticket', (t ? t.tier + ' · ' : v.tier ? v.tier + ' · ' : '') + 'Ticket ' + ((t && t.n) || v.n || '?') + ' of ' + ((t && t.of) || v.of || '?') + (t ? ' · ' + (t.price ? KSN.money(t.price) : 'Free') : '')]);
+      info.push(['Code', v.id]);
+      if (t) info.push(['Order', t.orderId + ' · ' + KSN.dateParts({ date: t.at.slice(0, 10) }).short]);
+      info.push(['Event', ev ? ev.title : v.eventId]);
+      var first = KSN.markTicketUsed(v.id, me.handle);   // null = first time → now checked in
+      if (first) return show('used', 'ALREADY USED', [who + ' · ' + what, 'First checked in at ' + hhmm(first.at) + '. Do not let in again.'], info);
+      return show('ok', 'APPROVED — WELCOME!', [who + ' · ' + what, t ? 'Valid ticket — checked in now.' : 'Valid ticket (bought on another device) — checked in now.'], info);
+    });
+  }
+
+  /* manual code: look it up and check it the same way */
+  $('#manual').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var code = $('#code').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (/^KSN[2-9A-Z]{8}$/.test(code)) code = 'KSN-' + code.slice(3, 7) + '-' + code.slice(7);
+    if (!/^KSN-[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(code)) { show('bad', 'CODE NOT RECOGNISED', ['Ticket codes look like KSN-7F3K-92QX.']); return; }
+    var t = KSN.findTicket(code);
+    if (!t) { show('bad', 'TICKET NOT FOUND', ['No ticket with code ' + code + ' on this device. Scan its QR code instead.']); return; }
+    check(KSN.ticketPayload(t)).then(function () { $('#code').value = ''; });
+  });
+
+  /* ---------- camera scanner ---------- */
+  var stream = null, timer = null, pausedUntil = 0, canvas = document.createElement('canvas'), ctx2 = canvas.getContext('2d', { willReadFrequently: true });
+  var video = $('#video');
+  function stopCam() {
+    if (timer) clearInterval(timer); timer = null;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
+    $('#cam').classList.remove('on'); $('#camBtn').textContent = 'Start camera';
+  }
+  $('#camBtn').onclick = function () {
+    if (stream) return stopCam();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#camHint').textContent = 'This browser cannot use the camera here. Type the ticket code instead.'; return; }
+    $('#camHint').textContent = 'Starting camera…';
+    Promise.all([
+      KSN.loadScript(KSN.LIBS.reader, 'jsQR'),
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+    ]).then(function (r) {
+      var jsQR = r[0]; stream = r[1];
+      video.srcObject = stream; video.play();
+      $('#cam').classList.add('on'); $('#camBtn').textContent = 'Stop camera';
+      $('#camHint').textContent = 'Hold the QR code inside the square.';
+      timer = setInterval(function () {
+        if (Date.now() < pausedUntil || video.readyState < 2) return;
+        var w = video.videoWidth, h = video.videoHeight; if (!w) return;
+        var s = Math.min(1, 640 / Math.max(w, h)); canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
+        ctx2.drawImage(video, 0, 0, canvas.width, canvas.height);
+        var hit = jsQR(ctx2.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, { inversionAttempts: 'dontInvert' });
+        if (hit && hit.data) { pausedUntil = Date.now() + 2500; check(hit.data); }   // 2.5 s pause: no double scan of the same ticket
+      }, 200);
+    }).catch(function (e) {
+      stopCam();
+      $('#camHint').textContent = /Permission|NotAllowed/i.test(e && (e.name + e.message)) ? 'Camera access was blocked. Allow it in the browser address bar, or type the ticket code.' : 'Could not start the camera. Type the ticket code instead.';
+    });
+  };
+  window.addEventListener('pagehide', stopCam);
+  document.addEventListener('visibilitychange', function () { if (document.hidden && stream) stopCam(); });
+
+  // for testing / other scanners
+  window.KSN_checkTicket = check;
+})();
+</script>
+</body>
+</html>

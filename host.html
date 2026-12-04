@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Public organizer profile: everything an organizer hosts (upcoming + past events). Opened from "Organized by" on an event page. -->
+<div class="page">
+  <header data-header></header>
+  <main>
+    <div class="wrap" id="root" style="padding-top:28px;padding-bottom:72px"></div>
+  </main>
+  <footer data-footer></footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, esc = KSN.esc, root = $('#root');
+  var handle = String(KSN.param('u') || '').replace(/^@/, '').toLowerCase();
+
+  function render() {
+    var acc = KSN.findByHandle(handle);
+    var mine = function (e) { return (acc && e.ownerId === acc.id) || String(e.organizer || '').toLowerCase() === handle; };
+    var evs = KSN.allEvents().filter(function (e) { return mine(e) && !KSN.isHidden(e.id); });   // hidden by KSN: not shown
+    if (!acc && !evs.length) {
+      root.innerHTML = '<div class="empty">This organizer could not be found. <a href="index.html#events">Browse upcoming events</a></div>';
+      return;
+    }
+    var name = (acc && acc.name) || handle;
+    var upcoming = evs.filter(function (e) { return !KSN.hasEnded(e); }).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
+    var past = evs.filter(function (e) { return KSN.hasEnded(e); }).sort(function (a, b) { return (b.date + b.start).localeCompare(a.date + a.start); });
+    var initials = name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+    var SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>';
+    var PIN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+
+    root.innerHTML =
+      '<section class="hp-head">' +
+        // cover + profile photo: click to see them full size (only when the organizer uploaded one)
+        (acc && acc.cover
+          ? '<button type="button" class="hp-cover hp-zoomable" data-view="cover" aria-label="See the cover photo full size" style="background-image:url(\'' + esc(acc.cover) + '\')"></button>'
+          : '<div class="hp-cover"></div>') +
+        '<div class="hp-id">' +
+          (acc && acc.avatar
+            ? '<button type="button" class="hp-av hp-zoomable" data-view="avatar" aria-label="See the profile photo full size" style="background-image:url(\'' + esc(acc.avatar) + '\')"></button>'
+            : '<span class="hp-av">' + esc(initials) + '</span>') +
+          '<div class="hp-names"><h1>' + esc(name) + '</h1><span>@' + esc(handle) + '</span></div>' +
+          '<div class="hp-acts"><button type="button" class="hp-share" aria-label="Share this organizer">' + SHARE + '</button></div>' +
+        '</div>' +
+        (acc && acc.bio ? '<p class="hp-bio">' + esc(acc.bio) + '</p>' : '') +
+      '</section>' +
+      '<section class="hp-sec"><h2>Upcoming <span>events</span> <small>' + upcoming.length + '</small></h2>' +
+        (upcoming.length
+          ? '<div class="grid hp-grid">' + upcoming.map(function (e) {
+              return '<div class="hp-card" data-id="' + esc(e.id) + '">' + KSN.cardHTML(e, 'event.html?id=' + encodeURIComponent(e.id)) + '<span class="hp-cd" aria-hidden="true"></span></div>';
+            }).join('') + '</div>'
+          : '<p class="hp-none">No upcoming events right now. Check back soon.</p>') +
+      '</section>' +
+      (past.length
+        // past events: the same cards as upcoming ones, in black and white, with "Event ended" instead of a countdown
+        ? '<section class="hp-sec"><h2>Ended <span>Events</span> <small>' + past.length + '</small></h2><div class="grid hp-grid">' + past.map(function (e) {
+            return '<div class="hp-card is-past">' + KSN.cardHTML(e, 'event.html?id=' + encodeURIComponent(e.id)) + '<span class="hp-ended">Event ended</span></div>';
+          }).join('') + '</div></section>'
+        : '');
+
+    // little countdown on each upcoming card (like the event page), just above the title, ticking every second
+    KSN.$$('.hp-card', root).forEach(function (card) { var b = card.querySelector('.ec-body'), cd = card.querySelector('.hp-cd, .hp-ended'); if (b && cd) b.insertBefore(cd, b.firstChild); });
+    tick();
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function tick() {
+    KSN.$$('.hp-card', root).forEach(function (card) {
+      var e = KSN.findEvent(card.getAttribute('data-id')), box = card.querySelector('.hp-cd'); if (!e || !box) return;
+      var t = KSN.eventTimes(e), now = Date.now();
+      if (now >= t.start) { box.innerHTML = '<i></i>Happening now'; box.classList.add('live'); return; }
+      var s = Math.floor((t.start - now) / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+      box.innerHTML = '<i></i>' + (d ? d + 'd : ' : '') + two(h) + 'h : ' + two(m) + 'm' + (d ? '' : ' : ' + two(sec) + 's');
+    });
+  }
+  render();
+  setInterval(tick, 1000);
+
+  root.addEventListener('click', function (ev) {
+    var z = ev.target.closest('[data-view]');
+    if (z) {
+      var acc = KSN.findByHandle(handle) || {}, who = acc.name || '@' + handle;
+      if (z.dataset.view === 'cover') KSN.viewImage(acc.cover, 'Cover photo of ' + who, z);
+      else KSN.viewImage(acc.avatar, 'Profile photo of ' + who, z);
+      return;
+    }
+    if (ev.target.closest('.hp-share')) {
+      var url = new URL(KSN.hostUrl(handle), location.href).href;
+      if (navigator.share) { navigator.share({ title: '@' + handle + ' on KSN Events', url: url }).catch(function () {}); return; }
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+        function () { KSN.toast('Profile link copied.'); }, function () { window.prompt('Copy this link:', url); });
+    }
+  });
+  // events added, hidden or ended while the page is open
+  window.addEventListener('storage', function (ev) { if (!ev.key || /^ksn-(my-events|hidden-events|accounts)$/.test(ev.key)) render(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header data-header></header>
+
+  <main>
+    <div class="wrap co" id="root">
+      <!-- step 1: pay -->
+      <div id="paying" style="display:contents">
+        <a class="back" id="back" href="index.html">← Back to event</a>
+        <h1>Checkout</h1>
+        <div class="co-cols">
+          <form class="co-form" id="form" novalidate>
+            <section class="card-box">
+              <h2>1. Your details</h2>
+              <div class="two">
+                <label class="field">Full name<input class="in" id="name" type="text" autocomplete="name" required></label>
+                <label class="field">Phone number<input class="in" id="phone" type="tel" placeholder="078 000 0000" autocomplete="tel" required></label>
+              </div>
+              <label class="field">Email (tickets are sent here)<input class="in" id="email" type="email" autocomplete="email" required></label>
+            </section>
+
+            <!-- more than one ticket: each ticket is separate, with its own name (optional) and QR code -->
+            <section class="card-box" id="holdersBox" hidden>
+              <h2>2. Ticket holders</h2>
+              <p class="co-note">Every ticket is separate, with its own code and QR code, and lets in one person. Add each person's name, or leave it empty and the ticket gets a guest name (for example "Guest 2").</p>
+              <div class="holders" id="holders"></div>
+            </section>
+
+            <section class="card-box">
+              <h2 id="payTitle">2. Payment method</h2>
+              <div class="methods" role="radiogroup" aria-label="Payment method">
+                <button type="button" class="method" role="radio" data-m="mtn"><span class="badge">MoMo</span><b>MTN MoMo</b><small>Mobile money</small></button>
+                <button type="button" class="method" role="radio" data-m="airtel"><span class="badge red">Airtel</span><b>Airtel Money</b><small>Mobile money</small></button>
+                <button type="button" class="method" role="radio" data-m="card"><span class="badge">Card</span><b>Card</b><small>Visa · Mastercard</small></button>
+              </div>
+              <div class="subpanel" id="mobile">
+                <label class="field"><span id="walletLabel">MTN MoMo number</span><input class="in" id="wallet" type="tel" inputmode="tel"></label>
+                <span class="hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C60B22" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span id="walletHint"></span></span>
+              </div>
+              <div class="subpanel" id="cardBox" hidden>
+                <label class="field">Card number<input class="in" id="cc" type="text" inputmode="numeric" placeholder="1234 5678 9012 3456" autocomplete="cc-number" maxlength="23"></label>
+                <div class="two">
+                  <label class="field">Expiry<input class="in" id="exp" type="text" inputmode="numeric" placeholder="MM / YY" autocomplete="cc-exp" maxlength="7"></label>
+                  <label class="field">CVC<input class="in" id="cvc" type="text" inputmode="numeric" placeholder="123" autocomplete="cc-csc" maxlength="4"></label>
+                </div>
+                <span style="font-size:13px;color:#A3A3A3">Visa and Mastercard accepted. Card details are handled securely by our payment provider.</span>
+              </div>
+            </section>
+
+            <p class="err" id="err" role="alert"></p>
+            <button type="submit" class="btn btn-red btn-lg" id="pay">Pay</button>
+          </form>
+
+          <aside class="card-box summary" aria-label="Order summary">
+            <h2>Order summary</h2>
+            <div class="sum-event"><span class="sum-thumb" id="thumb"></span><div><b id="sTitle"></b><small id="sWhen"></small><small id="sVenue"></small></div></div>
+            <div class="lines" id="lines"></div>
+            <div class="grand"><b>Total</b><strong id="sTotal"></strong></div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- step 2: done -->
+      <div class="done" id="done" hidden>
+        <span class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+        <h1>You are going!</h1>
+        <p><span id="doneLead">Payment received.</span> <span id="doneTickets"></span></p>
+        <p class="mail-status" id="mailStatus" role="status"></p>
+        <!-- each ticket separately: picture with its QR code + its own PDF (downloaded one by one) -->
+        <div class="tk-list" id="tkList"></div>
+        <div class="row-btns">
+          <a class="btn btn-white" href="index.html#events" style="padding:11px 18px">Browse more events</a>        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer data-footer></footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, $$ = KSN.$$, esc = KSN.esc;
+  var e = KSN.findEvent(KSN.param('id'));
+  if (e && KSN.isHidden(e.id)) e = null;   // hidden by the site owner
+  if (!e) {
+    $('#root').innerHTML = '<div class="empty">Your basket is empty. <a href="index.html#events">Pick an event</a> to get tickets.</div>';
+    return;
+  }
+  // hidden by the owner while checking out: stop the sale (a buyer who already paid keeps their ticket screen)
+  KSN.watchHidden(e.id, function () {
+    if (!$('#done') || $('#done').hidden) $('#root').innerHTML = '<div class="empty">This event is no longer available. <a href="index.html#events">Pick another event</a>.</div>';
+  });
+  // the event has ended: no more tickets (also if it ends while the buyer is on this page, before paying)
+  var ENDED = '<div class="empty">This event has ended. Tickets are no longer on sale. <a href="index.html#events">See upcoming events</a>.</div>';
+  if (KSN.hasEnded(e)) { $('#root').innerHTML = ENDED; return; }
+  var endWatch = setInterval(function () {
+    if (!KSN.hasEnded(e)) return;
+    clearInterval(endWatch);
+    if (!$('#done') || $('#done').hidden) $('#root').innerHTML = ENDED;
+  }, 15000);
+  var params = new URLSearchParams(location.search);
+  // never more tickets than are left of each type
+  var SOLD = '<div class="empty">Sorry, this event is sold out. <a href="index.html#events">See other events</a>.</div>';
+  var left = KSN.ticketsLeft(e), cut = [];
+  if (KSN.isSoldOut(e)) { $('#root').innerHTML = SOLD; return; }
+  var items = e.tiers.map(function (t) {
+    var want = Math.max(0, Math.min(SITE.maxPerTier, parseInt(params.get(t.id), 10) || 0)), n = Math.min(want, left[t.id]);
+    if (n < want) cut.push(left[t.id] <= 0 ? t.name + ' is sold out' : 'only ' + left[t.id] + ' ' + t.name + (left[t.id] === 1 ? ' ticket is' : ' tickets are') + ' left');
+    return { tier: t, n: n };
+  }).filter(function (i) { return i.n > 0; });
+  if (!items.length) {
+    if (cut.length) { $('#root').innerHTML = '<div class="empty">Sorry, ' + esc(cut.join(', ')) + '. <a href="event.html?id=' + encodeURIComponent(e.id) + '">Choose other tickets</a>.</div>'; return; }
+    var open = e.tiers.filter(function (t) { return left[t.id] > 0; })[0];
+    items = [{ tier: open, n: 1 }];
+  }
+
+  var sub = items.reduce(function (s, i) { return s + i.n * i.tier.price; }, 0);
+  var total = sub + (SITE.serviceFee || 0);
+  var dp = KSN.dateParts(e);
+
+  /* summary */
+  $('#back').href = 'event.html?id=' + encodeURIComponent(e.id);
+  if (e.poster) $('#thumb').style.backgroundImage = 'url("' + e.poster + '")';
+  $('#sTitle').textContent = e.title;
+  $('#sWhen').textContent = dp.short + ' · ' + KSN.time(e.start);
+  $('#sVenue').textContent = e.venue;
+  $('#lines').innerHTML = items.map(function (i) {
+    return '<div><span>' + i.n + ' × ' + esc(i.tier.name) + '</span><span>' + KSN.money(i.n * i.tier.price) + '</span></div>';
+  }).join('') + (SITE.serviceFee ? '<div class="muted"><span>Service fee</span><span>' + KSN.money(SITE.serviceFee) + '</span></div>' : '');
+  $('#sTotal').textContent = KSN.money(total);
+
+  /* payment method */
+  var method = 'mtn';
+  var NAMES = { mtn: 'MTN MoMo', airtel: 'Airtel Money' };
+  function setMethod(m) {
+    method = m;
+    $$('.method').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.m === m); });
+    var mobile = m !== 'card';
+    $('#mobile').hidden = !mobile; $('#cardBox').hidden = mobile;
+    if (mobile) {
+      $('#walletLabel').textContent = NAMES[m] + ' number';
+      $('#wallet').placeholder = m === 'mtn' ? '078 / 079 000 0000' : '072 / 073 000 0000';
+      $('#walletHint').textContent = 'After you tap Pay, you will get a prompt on your phone. Enter your ' + NAMES[m] + ' PIN to approve.';
+    }
+    $('#pay').textContent = 'Pay ' + KSN.money(total) + (mobile ? ' with ' + NAMES[m] : '');
+    $('#err').textContent = '';
+  }
+  $$('.method').forEach(function (b) { b.onclick = function () { setMethod(b.dataset.m); }; });
+  setMethod('mtn');
+  if (total === 0) {   // free event: no payment step
+    method = 'free';
+    $('.methods').closest('.card-box').hidden = true;
+    $('#pay').textContent = 'Get free tickets';
+    $('#doneLead').textContent = 'You are booked in.';
+  }
+  if (cut.length) $('#err').textContent = 'Your basket was changed: ' + cut.join(', ') + '.';
+
+  /* ticket holders: one (optional) name per ticket — ticket 1 follows the buyer's name until changed */
+  var seats = [];   // [{ tier, k }] one per ticket, in order
+  items.forEach(function (i) { for (var k = 0; k < i.n; k++) seats.push({ tier: i.tier }); });
+  if (seats.length > 1) {
+    $('#holdersBox').hidden = false;
+    $('#payTitle').textContent = '3. Payment method';
+    $('#holders').innerHTML = seats.map(function (s, k) {
+      return '<label class="field holder"><span>Ticket ' + (k + 1) + ' · ' + esc(s.tier.name) + '</span>' +
+        '<input class="in" data-holder="' + k + '" type="text" maxlength="60" autocomplete="off" placeholder="' + (k === 0 ? 'Your name' : 'Name (optional) — or Guest ' + (k + 1)) + '"></label>';
+    }).join('');
+    var first = $('[data-holder="0"]'), synced = true;
+    first.addEventListener('input', function () { synced = false; });
+    $('#name').addEventListener('input', function () { if (synced) first.value = this.value; });
+  }
+  var holderName = function (k) { var f = $('[data-holder="' + k + '"]'); return f ? f.value.trim() : (k === 0 ? $('#name').value.trim() : ''); };
+
+  /* prefill wallet number from phone */
+  $('#phone').addEventListener('change', function () { if (!$('#wallet').value) $('#wallet').value = this.value; });
+  /* card number / expiry formatting */
+  $('#cc').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '); });
+  $('#exp').addEventListener('input', function () { var d = this.value.replace(/\D/g, '').slice(0, 4); this.value = d.length > 2 ? d.slice(0, 2) + ' / ' + d.slice(2) : d; });
+  $('#cvc').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
+
+  /* validation */
+  var digits = function (s) { return s.replace(/\D/g, ''); };
+  var rwPhone = function (s) { var d = digits(s).replace(/^250/, '0'); return /^07[2389]\d{7}$/.test(d); };
+  function check() {
+    $$('.in').forEach(function (i) { i.classList.remove('bad'); });
+    var bad = [];
+    var need = function (id, ok, msg) { if (!ok) { $('#' + id).classList.add('bad'); bad.push([id, msg]); } };
+    need('name', $('#name').value.trim().length >= 2, 'Enter your full name.');
+    need('phone', rwPhone($('#phone').value), 'Enter a valid Rwandan phone number, e.g. 078 123 4567.');
+    need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#email').value.trim()), 'Enter a valid email address.');
+    if (method === 'card') {
+      need('cc', digits($('#cc').value).length >= 13, 'Enter your card number.');
+      need('exp', /^(0[1-9]|1[0-2]) \/ \d{2}$/.test($('#exp').value), 'Enter the expiry date as MM / YY.');
+      need('cvc', digits($('#cvc').value).length >= 3, 'Enter the 3 or 4 digit CVC.');
+    } else if (method !== 'free') {
+      need('wallet', rwPhone($('#wallet').value), 'Enter the ' + NAMES[method] + ' number to charge.');
+    }
+    if (bad.length) { $('#err').textContent = bad[0][1]; $('#' + bad[0][0]).focus(); }
+    return !bad.length;
+  }
+
+  /* pay → separate tickets (own code, signature, QR) → PDF + email */
+  var myTickets = [], myOrder = null;
+  $('#form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (KSN.hasEnded(e)) { $('#root').innerHTML = ENDED; return; }   // last check right before paying
+    // someone else may have bought the last tickets meanwhile: check again before taking payment
+    var nowLeft = KSN.ticketsLeft(e), short = items.filter(function (i) { return i.n > nowLeft[i.tier.id]; });
+    if (short.length) {
+      $('#err').innerHTML = 'Sorry, ' + short.map(function (i) { return nowLeft[i.tier.id] <= 0 ? esc(i.tier.name) + ' just sold out' : 'only ' + nowLeft[i.tier.id] + ' ' + esc(i.tier.name) + ' left now'; }).join(', ') +
+        '. <a href="event.html?id=' + encodeURIComponent(e.id) + '">Change your tickets</a>.';
+      return;
+    }
+    if (!check()) return;
+    $('#err').textContent = '';
+    var btn = $('#pay'), label = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="processing" aria-hidden="true"></span>' + (method === 'free' ? 'Booking your tickets…' : method === 'card' ? 'Processing payment…' : 'Approve the prompt on your phone…');
+    // TODO: connect your payment provider (MTN MoMo, Airtel Money, card) here and continue on success.
+    setTimeout(function () {
+      var buyer = $('#name').value.trim(), at = new Date().toISOString();
+      var order = {
+        id: 'ORD-' + Date.now().toString(36).toUpperCase(), at: at,
+        eventId: e.id, eventTitle: e.title, name: buyer, phone: $('#phone').value.trim(), email: $('#email').value.trim(),
+        method: method, total: total, tickets: seats.length,
+        items: items.map(function (i) { return { tierId: i.tier.id, tier: i.tier.name, n: i.n, price: i.tier.price }; })
+      };
+      // one separate ticket per seat: its own code, holder (or guest name) and signature
+      var when = dp.long + ' · ' + KSN.time(e.start);
+      var tks = seats.map(function (s, k) {
+        var holder = holderName(k) || (k === 0 ? buyer : '');
+        return { v: 2, id: KSN.newTicketId(), orderId: order.id, eventId: e.id, tierId: s.tier.id, tier: s.tier.name, price: s.tier.price,
+          holder: holder, label: holder || 'Guest ' + (k + 1), n: k + 1, of: seats.length,
+          eventName: e.title, poster: e.poster || '', when: when, venue: e.venue,
+          buyer: buyer, email: order.email, phone: order.phone, at: at };
+      });
+      Promise.all(tks.map(function (t) { return KSN.signTicket(t).then(function (sig) { t.sig = sig; }); })).then(function () {
+        order.ticketIds = tks.map(function (t) { return t.id; });
+        // Record the order + tickets (in this browser until a backend is connected)
+        var orders = KSN.store.get('ksn-orders', []); orders.unshift(order);
+        KSN.store.set('ksn-orders', orders);   // keep every order: they are used to count tickets left
+        var all = KSN.store.get('ksn-tickets', []); KSN.store.set('ksn-tickets', tks.concat(all));
+        myTickets = tks; myOrder = order;
+        btn.disabled = false; btn.textContent = label;
+        showDone();
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = label;
+        $('#err').textContent = 'Your tickets could not be created in this browser. Please try again in Chrome, Edge, Safari or Firefox.';
+      });
+    }, 1600);
+  });
+
+  function showDone() {
+    var n = myTickets.length;
+    $('#doneTickets').textContent = n > 1
+      ? 'You have ' + n + ' separate tickets — each one has its own QR code and lets in one person. Download each ticket on its own and send it to that person.'
+      : 'Download your ticket and show its QR code at the entrance.';
+    $('#tkList').innerHTML = myTickets.map(function (t, k) {
+      return '<div class="tk-item">' +
+        '<div class="ticket-frame"><canvas data-tk="' + k + '" aria-label="Ticket ' + t.n + ' for ' + esc(t.label) + '"></canvas></div>' +
+        '<div class="tkd-row"><span><b>Ticket ' + t.n + ' of ' + t.of + ' · ' + esc(t.label) + '</b><small>' + esc(t.tier) + ' · ' + t.id + '</small></span>' +
+        '<button type="button" class="btn btn-red tk-pdf" data-pdf="' + k + '" aria-label="Download ticket ' + t.n + ' (' + esc(t.label) + ') as PDF">' + DL_ICON + '<span>Download PDF</span></button></div></div>';
+    }).join('');
+    myTickets.forEach(function (t, k) { KSN.drawTicket($('[data-tk="' + k + '"]'), t).catch(function () {}); });
+    // no "Save image" / drag-out of the ticket pictures: tickets are handed out only as the locked PDF
+    KSN.$$('#tkList canvas').forEach(function (c) {
+      c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      c.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    });
+    $('#paying').hidden = true; $('#paying').style.display = 'none';
+    $('#done').hidden = false;
+    window.scrollTo(0, 0);
+    // email the PDF to the buyer (when the email service is connected)
+    var ms = $('#mailStatus');
+    ms.className = 'mail-status'; ms.textContent = 'Sending your tickets to ' + myOrder.email + '…';
+    KSN.emailTickets(myOrder, myTickets).then(function (r) {
+      if (r.sent) { ms.classList.add('ok'); ms.textContent = n > 1 ? 'Your ' + n + ' tickets were emailed to ' + myOrder.email + ' — one PDF per ticket.' : 'Your ticket was emailed to ' + myOrder.email + ' as a PDF.'; }
+      else if (r.reason === 'not-connected') { ms.classList.add('warn'); ms.textContent = 'Email delivery is not switched on yet — please download ' + (n > 1 ? 'each ticket' : 'your ticket') + ' (PDF) below and keep ' + (n > 1 ? 'them' : 'it') + ' on your phone.'; }
+      else { ms.classList.add('warn'); ms.textContent = 'We could not email your tickets right now — please download ' + (n > 1 ? 'each ticket' : 'your ticket') + ' below.'; }
+    });
+  }
+  var DL_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
+  // one ticket = one PDF file, e.g. KSN-ticket-2-of-3-Elise-Uwase-KSN-7F3K-92QX.pdf
+  $('#tkList').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-pdf]'); if (!b) return;
+    var t = myTickets[+b.dataset.pdf], lab = b.querySelector('span');
+    b.disabled = true; lab.textContent = 'Preparing…';
+    KSN.downloadTicketsPDF([t], KSN.ticketFileName(t))
+      .then(function () { b.classList.add('is-done'); lab.textContent = 'Downloaded ✓'; })
+      .catch(function () { lab.textContent = 'Download PDF'; KSN.toast('Could not create the PDF. Check your internet connection and try again.'); })
+      .then(function () { b.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header data-header="organizer"></header>
+
+  <div class="dash">
+    <nav class="side" aria-label="Organizer menu">
+      <span class="side-title">Organizer dashboard</span>
+      <a href="overview.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
+      <a href="events.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</a>
+      <a href="scan.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan tickets</a>
+      <a href="organizer.html" class="side-create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
+    </nav>
+
+    <main class="dash-main">
+      <div class="ov">
+        <div class="ov-bar ev-bar">
+          <h1>Events ( <span id="count">0</span> )</h1>
+          <div class="bar-actions">
+            <button type="button" class="sq-btn" id="refresh" aria-label="Refresh list" title="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+            <a class="sq-btn red" href="organizer.html" aria-label="Create event" title="Create event"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+          </div>
+        </div>
+
+        <div class="ev-card">
+          <div class="ev-scroll">
+            <table class="ev-table">
+              <thead><tr><th>#</th><th>Event</th><th>Organizer(s)</th><th>Type</th><th>Location</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="ev-empty" id="empty" hidden>
+            <svg width="64" height="48" viewBox="0 0 64 48" fill="none" aria-hidden="true"><ellipse cx="32" cy="42" rx="26" ry="5" fill="#2A2A2A"/><path d="M12 22l6-14h28l6 14v14a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z" fill="#1A1A1A" stroke="#555" stroke-width="2"/><path d="M12 22h13a7 7 0 0 0 14 0h13" stroke="#555" stroke-width="2"/></svg>
+            No data
+          </div>
+        </div>
+
+        <nav class="pager" id="pager" aria-label="Pages"></nav>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, $$ = KSN.$$, esc = KSN.esc;
+  var me = KSN.store.get('ksn-organizer', null);
+  if (!me) { location.replace('login.html'); return; }
+
+  var PER_PAGE = 10, page = 1;
+  var PEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
+  var LINK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
+  var BIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+
+  /* only the events this organizer's own account created */
+  function myEvents() {
+    return KSN.myEvents(me).sort(function (a, b) { return (b.date + b.start).localeCompare(a.date + a.start); });
+  }
+
+  function render() {
+    var list = myEvents(), pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+    page = Math.min(page, pages);
+    $('#count').textContent = list.length;
+    var slice = list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+    $('#rows').innerHTML = slice.map(function (e, i) {
+      var dp = KSN.dateParts(e), past = KSN.hasEnded(e);   // ended = its exact end time has passed
+      var thumb = e.poster ? 'background-image:url(\'' + esc(e.poster) + '\')' : 'background-color:' + esc(e.color || '#1A1A1A');
+      return '<tr>' +
+        '<td class="num">' + ((page - 1) * PER_PAGE + i + 1) + '</td>' +
+        '<td><div class="ev-name"><span class="ev-thumb' + (past ? ' is-past' : '') + '" style="' + thumb + '"></span><span><b>' + esc(e.title) + '</b>' +
+          '<small>' + (past ? 'Ended' : KSN.priceLabel(e)) + '</small></span></div></td>' +
+        '<td data-l="Organizer">' + esc(e.organizer) + '</td>' +
+        '<td class="ev-type"><span class="type-tag">' + esc(e.cat) + '</span></td>' +
+        '<td data-l="Location">' + esc(e.venue) + '</td>' +
+        '<td class="nowrap" data-l="Date">' + dp.ticket + '<small>' + KSN.time(e.start) + '</small></td>' +
+        '<td class="ev-acts"><div class="row-acts">' +
+          (past
+            ? '<button type="button" class="act" disabled title="This event has ended and can no longer be edited" aria-label="Edit ' + esc(e.title) + ' (event ended)">' + PEN + '</button>'
+            : '<a class="act" href="preview.html?id=' + encodeURIComponent(e.id) + '&edit=1" title="Edit event" aria-label="Edit ' + esc(e.title) + '">' + PEN + '</a>') +   // opens the Edit window on the event page
+          '<button type="button" class="act" data-copy="' + esc(e.id) + '" title="Copy event link" aria-label="Copy link to ' + esc(e.title) + '">' + LINK + '</button>' +
+          (past   // ended events stay as a record: no delete
+            ? '<button type="button" class="act del" disabled title="This event has ended and can no longer be deleted" aria-label="Delete ' + esc(e.title) + ' (event ended)">' + BIN + '</button>'
+            : '<button type="button" class="act del" data-del="' + esc(e.id) + '" title="Delete event" aria-label="Delete ' + esc(e.title) + '">' + BIN + '</button>') +
+        '</div></td></tr>';
+    }).join('');
+    $('#empty').hidden = list.length > 0;
+    $('.ev-scroll').hidden = list.length === 0;
+
+    /* pagination */
+    var chev = function (d) { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="' + (d < 0 ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6') + '"/></svg>'; };
+    var html = '<button type="button" data-page="' + (page - 1) + '" aria-label="Previous page"' + (page === 1 ? ' disabled' : '') + '>' + chev(-1) + '</button>';
+    for (var p = 1; p <= pages; p++) html += '<button type="button" data-page="' + p + '"' + (p === page ? ' aria-current="page"' : '') + '>' + p + '</button>';
+    html += '<button type="button" data-page="' + (page + 1) + '" aria-label="Next page"' + (page === pages ? ' disabled' : '') + '>' + chev(1) + '</button>';
+    $('#pager').innerHTML = html;
+  }
+
+  $('#pager').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-page]'); if (!b || b.disabled) return;
+    page = Number(b.dataset.page); render(); window.scrollTo(0, 0);
+  });
+  $('#rows').addEventListener('click', function (ev) {
+    var c = ev.target.closest('[data-copy]');
+    if (c) {
+      var url = new URL('event.html?id=' + encodeURIComponent(c.dataset.copy), location.href).href;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+        function () { KSN.toast('Event link copied.'); },
+        function () { window.prompt('Copy this link:', url); });
+    }
+    var d = ev.target.closest('[data-del]');
+    if (!d) return;
+    // you can only delete an event your own account owns
+    var target = KSN.myEvents(me).filter(function (e) { return e.id === d.dataset.del; })[0];
+    if (!target) return;
+    if (KSN.hasEnded(target)) { KSN.toast('This event has ended and can no longer be deleted.'); render(); return; }
+    KSN.confirmBox('Are you sure you want to delete this event?',
+      target.title + ' and its ticket sales will be removed everywhere on KSN Events. This cannot be undone.').then(function (yes) {
+      if (!yes) return;
+      if (KSN.hasEnded(target)) { KSN.toast('This event has ended and can no longer be deleted.'); render(); return; }   // ended while the box was open
+      KSN.deleteEvents([target.id]);   // event + its sales + its hidden flag, on every page
+      KSN.toast('Event deleted.'); render();
+    });
+  });
+  $('#refresh').onclick = function () {
+    var b = this; b.classList.add('spin'); render();
+    setTimeout(function () { b.classList.remove('spin'); }, 500);
+  };
+
+  $$('[data-soon]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); KSN.toast(a.textContent.trim() + ' is coming soon.'); }; });
+  render();
+  window.addEventListener('ksn:data-changed', function () { me = KSN.store.get('ksn-organizer', null) || me; render(); });
+})();
+</script>
+</body>
+</html>

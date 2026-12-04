@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header data-header="organizer"></header>
+
+  <div class="dash">
+    <nav class="side" aria-label="Organizer menu">
+      <span class="side-title">Organizer dashboard</span>
+      <a href="overview.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
+      <a href="events.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</a>
+      <a href="scan.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan tickets</a>
+      <a href="organizer.html" class="side-create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
+    </nav>
+
+    <main class="dash-main">
+      <div class="ov">
+
+        <div class="ov-bar">
+          <h1>Overview</h1>
+          <div class="ov-filters">
+            <label class="sr-only" for="cur">Currency</label>
+            <select class="ov-ctl" id="cur"><option>RWF</option></select>
+            <label class="sr-only" for="range">Date range</label>
+            <select class="ov-ctl" id="range">
+              <option value="7">Last 7 days</option>
+              <option value="30" selected>Last 30 days</option>
+              <option value="90">Last 90 days</option>
+              <option value="year">This year</option>
+              <option value="custom">Custom</option>
+            </select>
+            <label class="sr-only" for="from">From</label>
+            <input class="ov-ctl" type="date" id="from">
+            <label class="sr-only" for="to">To</label>
+            <input class="ov-ctl" type="date" id="to">
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><small>Total Sales</small><b><span id="sSales">0</span><em>RWF</em></b></div>
+          <div class="stat"><small>Total Customers</small><b><span id="sCustomers">0</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></b></div>
+          <div class="stat"><small>Tickets Sold</small><b><span id="sTickets">0</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/></svg></b></div>
+        </div>
+
+        <!-- every sale, grouped under each of your events (same dates as the cards above) -->
+        <div class="ad-groups ov-sales" id="bySales" aria-label="Sales by event"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, $$ = KSN.$$;
+  if (!KSN.store.get('ksn-organizer', null)) { location.replace('login.html'); return; }
+
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var iso = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var addDays = function (d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  var num = function (n) { return Math.round(n).toLocaleString('en-US'); };
+
+  /* ---- date range ---- */
+  function setPreset(v) {
+    var t = KSN.today(), f;
+    if (v === 'year') f = new Date(t.getFullYear(), 0, 1);
+    else f = addDays(t, -(Number(v) - 1));
+    $('#from').value = iso(f); $('#to').value = iso(t);
+  }
+  $('#range').onchange = function () { if (this.value !== 'custom') setPreset(this.value); render(); };
+  ['#from', '#to'].forEach(function (id) { $(id).onchange = function () { $('#range').value = 'custom'; render(); }; });
+  setPreset('30');
+
+  /* ---- stats for the chosen dates (orders are recorded at checkout) ---- */
+  function render() {
+    var from = KSN.parseDate($('#from').value || iso(KSN.today()));
+    var to = KSN.parseDate($('#to').value || iso(KSN.today()));
+    if (to < from) { var s = from; from = to; to = s; }
+    var end = addDays(to, 1);
+    var mine = KSN.myEventIds(KSN.store.get('ksn-organizer', {}));   // only this organizer's events
+    var orders = KSN.store.get('ksn-orders', []).filter(function (o) { var d = new Date(o.at); return mine.indexOf(o.eventId) >= 0 && d >= from && d < end; });
+
+    var sales = 0, tickets = 0, customers = {};
+    orders.forEach(function (o) { sales += o.total; tickets += o.tickets; customers[(o.email || o.phone || o.name).toLowerCase()] = 1; });
+    $('#sSales').textContent = num(sales);
+    $('#sCustomers').textContent = num(Object.keys(customers).length);
+    $('#sTickets').textContent = num(tickets);
+
+    /* sales by event: EVENT NAME, then each buyer numbered with their amount (newest first) */
+    var esc = KSN.esc, METHOD = { mtn: 'MTN MoMo', airtel: 'Airtel Money', card: 'Card', free: 'Free' };
+    var groups = [], byId = {};
+    orders.slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).forEach(function (o) {
+      if (!byId[o.eventId]) { var ev = KSN.findEvent(o.eventId); byId[o.eventId] = { title: (ev && ev.title) || o.eventTitle || 'Event', list: [] }; groups.push(byId[o.eventId]); }
+      byId[o.eventId].list.push(o);
+    });
+    var when = function (iso) { var d = new Date(iso); return d.getDate() + ' ' + KSN.dateParts({ date: iso.slice(0, 10) }).mon + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    $('#bySales').innerHTML = groups.length ? groups.map(function (g) {
+      return '<div class="ad-card ad-group"><div class="ad-group-h"><h2>' + esc(g.title) + '</h2></div><ol class="ad-sales">' +
+        g.list.map(function (o, i) {
+          return '<li><span class="ad-n">' + (i + 1) + '</span><span class="ad-who">' + esc(o.name) +
+            '<small>' + o.tickets + (o.tickets === 1 ? ' ticket' : ' tickets') + ' · ' + (METHOD[o.method] || esc(o.method || '')) + ' · ' + when(o.at) + '</small></span>' +
+            '<b>' + (o.total > 0 ? KSN.money(o.total) : 'Free') + '</b></li>';
+        }).join('') + '</ol></div>';
+    }).join('') : '<div class="ad-card"><p class="ad-empty">No sales in these dates yet.</p></div>';
+  }
+
+  $$('[data-soon]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); KSN.toast(a.textContent.trim() + ' is coming soon.'); }; });
+  render();
+  window.addEventListener('ksn:data-changed', function () { render(); });
+})();
+</script>
+</body>
+</html>

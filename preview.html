@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Organizer dashboard: review an event after publishing / editing it (not the public ticket page) -->
+<div class="page">
+  <header data-header="organizer"></header>
+
+  <div class="dash">
+    <nav class="side" aria-label="Organizer menu">
+      <span class="side-title">Organizer dashboard</span>
+      <a href="overview.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
+      <a href="events.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</a>
+      <a href="scan.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan tickets</a>
+      <a href="organizer.html" class="side-create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
+    </nav>
+
+    <main class="dash-main">
+      <div class="ov" id="root"></div>
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, esc = KSN.esc, root = $('#root');
+  var me = KSN.store.get('ksn-organizer', null);
+  if (!me) { location.replace('login.html'); return; }
+
+  var id = KSN.param('id'), mode = KSN.param('published') ? 'published' : KSN.param('saved') ? 'saved' : '';
+  var openEdit = KSN.param('edit') === '1';   // Events list ✏️ → this page with the Edit window open
+  var e = KSN.myEvents(me).filter(function (x) { return x.id === id; })[0];   // only your own events
+  if (!e) {
+    root.innerHTML = '<div class="ov-bar"><h1>Event preview</h1></div>' +
+      '<div class="pv-card"><p class="pv-missing">This event was not found in your events. <a href="events.html">Back to Events</a></p></div>';
+    return;
+  }
+  if (history.replaceState && mode) history.replaceState(null, '', 'preview.html?id=' + encodeURIComponent(e.id));
+
+  var ended = KSN.hasEnded(e), hidden = KSN.isHidden(e.id), left = KSN.ticketsLeft(e);
+  var DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var dd = KSN.parseDate(e.date), endD = KSN.parseDate(e.endDate || e.date);
+  var longDate = function (d) { return DAYN[d.getDay()] + ', ' + d.getDate() + ' ' + KSN.dateParts({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01' }).mon + ' ' + d.getFullYear(); };
+  var whenText = longDate(dd) + ' · ' + KSN.time(e.start) + ' – ' + (e.endDate && e.endDate !== e.date ? longDate(endD) + ' · ' : '') + KSN.time(e.end);
+  var status = ended ? ['ended', 'Ended'] : hidden ? ['hidden', 'Hidden by KSN'] : KSN.isSoldOut(e) ? ['soldout', 'Sold out'] : ['live', 'On sale'];
+  var publicUrl = 'event.html?id=' + encodeURIComponent(e.id);
+
+  root.innerHTML =
+    '<div class="ov-bar pv-bar"><h1>Event preview</h1>' +
+      '<div class="pv-actions">' +
+        (ended ? '<button type="button" class="btn btn-ghost pv-btn" disabled title="This event has ended and can no longer be edited">Edit</button>'
+               : '<button type="button" class="btn btn-ghost pv-btn" id="editBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Edit</button>') +
+        '<a class="btn pv-btn pv-done" href="events.html">Done</a>' +
+      '</div></div>' +
+    (mode ? '<div class="pv-note" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' +
+      '<span><b>' + (mode === 'published' ? 'Your event is published.' : 'Your changes are saved.') + '</b> Check everything below, then click Done.</span></div>' : '') +
+    '<div class="pv-card">' +
+      '<div class="pv-flyer' + (e.poster ? '' : ' no-img') + '"' + (e.poster ? '' : ' style="background:' + esc(e.color || '#1A1A1A') + '"') + '>' +
+        (e.poster ? '<img src="' + esc(e.poster) + '" alt="Flyer for ' + esc(e.title) + '">' : '<span>' + esc(e.title) + '</span>') + '</div>' +
+      '<div class="pv-info">' +
+        '<div class="pv-tags"><span class="ad-st ad-st-' + status[0] + '">' + status[1] + '</span><span class="type-tag">' + esc(e.cat) + '</span></div>' +
+        '<h2 class="pv-title">' + esc(e.title) + '</h2>' +
+        '<dl class="pv-dl">' +
+          '<div><dt>When</dt><dd>' + whenText + '</dd></div>' +
+          '<div><dt>Location</dt><dd>' + esc(e.venue) + '</dd></div>' +
+          '<div><dt>Organizer</dt><dd>@' + esc(e.organizer) + '</dd></div>' +
+          '<div><dt>Public link</dt><dd><a href="' + publicUrl + '" target="_blank" rel="noopener">See the ticket page ↗</a></dd></div>' +
+        '</dl>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pv-card pv-block"><h3>About this event</h3><p class="pv-desc">' + esc(e.description || 'No description yet.') + '</p></div>' +
+    '<div class="pv-card pv-block"><h3>Tickets</h3>' +
+      '<div class="pv-tickets">' + e.tiers.map(function (t) {
+        var total = Number(t.qty) > 0 ? Number(t.qty) : null, l = left[t.id], sold = total !== null ? total - l : null;
+        return '<div class="pv-tier"><div class="pv-tier-name"><b>' + esc(t.name) + '</b>' + (t.desc ? '<small>' + esc(t.desc) + '</small>' : '') + '</div>' +
+          '<div class="pv-stat"><small>Price</small><b>' + (t.price ? KSN.money(t.price) : 'Free') + '</b></div>' +
+          '<div class="pv-stat"><small>Tickets</small><b>' + (total !== null ? total : '—') + '</b></div>' +
+          '<div class="pv-stat"><small>Sold</small><b>' + (sold !== null ? sold : '—') + '</b></div>' +
+          '<div class="pv-stat"><small>Left</small><b' + (l === 0 ? ' class="t-out"' : '') + '>' + (l === Infinity ? '—' : l === 0 ? 'Sold out' : l) + '</b></div></div>';
+      }).join('') + '</div></div>';
+
+  /* ================= Edit event window (opens over this page) ================= */
+  var POSTER_MB = 10;
+  var mb = function (b) { return (b / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB'; };
+  function openEditor() {
+    if (KSN.hasEnded(e)) { KSN.toast('This event has ended and can no longer be edited.'); return; }
+    var sold = {}, lft = KSN.ticketsLeft(e);
+    e.tiers.forEach(function (t) { sold[t.id] = Number(t.qty) > 0 ? Number(t.qty) - lft[t.id] : 0; });
+    var st = { poster: e.poster || '', posterFull: e.posterFull || '',
+      tiers: e.tiers.map(function (t) { return { id: t.id, name: t.name, price: t.price, qty: t.qty, desc: t.desc || '', type: t.type, ends: t.ends }; }) };
+    var cats = SITE.categories.slice(); if (cats.indexOf(e.cat) < 0) cats.unshift(e.cat);
+    var dlg = document.createElement('dialog');
+    dlg.className = 'ed-dlg';
+    dlg.setAttribute('aria-labelledby', 'edTitle');
+    dlg.innerHTML =
+      '<div class="ed-head"><h2 id="edTitle">Edit event</h2><button type="button" class="ed-x" aria-label="Close without saving"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<form class="ed-form" novalidate>' +
+        '<label class="ed-drop" id="edDrop"><input type="file" accept="image/jpeg,image/png" class="sr-only" id="edFile"><span id="edDropIn"></span></label>' +
+        '<p class="ce-drop-err" id="edFlyerErr" role="alert" hidden></p>' +
+        '<div class="ed-thumbs" id="edThumbs"></div>' +
+        '<label class="ed-f"><span class="ed-l">Name</span><input class="ce-in" name="title" maxlength="80"></label>' +
+        '<div class="ed-when">' +
+          '<span class="ed-wl">From</span><input class="ce-in" name="fromDate" type="date" aria-label="Start date"><input class="ce-in" name="fromTime" type="time" aria-label="Start time">' +
+          '<span class="ed-wl">To</span><input class="ce-in" name="toDate" type="date" aria-label="End date"><input class="ce-in" name="toTime" type="time" aria-label="End time">' +
+        '</div>' +
+        '<label class="ed-f"><span class="ed-l">Location</span><input class="ce-in" name="venue" maxlength="120"></label>' +
+        '<label class="ed-f"><span class="ed-l">Category</span><select class="ce-in" name="cat">' + cats.map(function (c) { return '<option' + (c === e.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="ed-f"><span class="ed-l">Description</span><textarea class="ce-in" name="description" rows="5" maxlength="1000"></textarea></label>' +
+        '<div class="ed-f"><span class="ed-l">Tickets</span><div class="ed-tiers" id="edTiers"></div>' +
+          '<button type="button" class="ed-add" id="edAdd">+ Add ticket type</button></div>' +
+        '<p class="err" id="edErr" role="alert"></p>' +
+        '<div class="ed-btns"><button type="button" class="ed-cancel">Cancel</button><button type="submit" class="ed-save">Save changes</button></div>' +
+      '</form>';
+    document.body.appendChild(dlg);
+    var f = dlg.querySelector('form'), q = function (s) { return dlg.querySelector(s); };
+    f.title.value = e.title; f.fromDate.value = e.date; f.fromTime.value = e.start; f.toDate.value = e.endDate || e.date; f.toTime.value = e.end;
+    f.venue.value = e.venue || ''; f.description.value = e.description || '';
+
+    /* flyer: big preview on top (click to change → crop tool), thumbnail with "Default" and a bin below */
+    function drawFlyer() {
+      q('#edDropIn').innerHTML = st.poster
+        ? '<img src="' + esc(st.poster) + '" alt="Event flyer"><span class="ed-drop-hint">Click to change the flyer</span>'
+        : '<span class="ed-drop-empty"><svg width="56" height="44" viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 44H16A13 13 0 1 1 19 18.3 18 18 0 0 1 54 21a11.5 11.5 0 0 1 1 23h-3"/><path d="M36 50V28M28 35l8-8 8 8"/></svg><b>Upload Event Flyer</b><small>Any size (cropped to square) · JPG, JPEG, PNG · 10 MB max</small></span>';
+      q('#edThumbs').innerHTML = st.poster
+        ? '<div class="ed-thumb"><img src="' + esc(st.poster) + '" alt=""><div class="ed-thumb-row"><span class="ed-default"><i aria-hidden="true"></i>Default</span>' +
+          '<button type="button" class="ed-rm" aria-label="Remove the flyer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>'
+        : '';
+    }
+    function flyerProblem(title, detail) {
+      var b = q('#edFlyerErr'); b.innerHTML = '<span><b>' + esc(title) + '</b>' + (detail ? ' ' + esc(detail) : '') + '</span>'; b.hidden = false; q('#edDrop').classList.add('bad');
+    }
+    function flyerOk() { q('#edFlyerErr').hidden = true; q('#edDrop').classList.remove('bad'); }
+    q('#edFile').addEventListener('change', function () {
+      var file = this.files[0]; this.value = '';
+      if (!file) return;
+      if (!/^image\/(jpeg|png)$/.test(file.type)) return flyerProblem('This file type is not accepted.', 'Use a JPG, JPEG or PNG image.');
+      if (file.size > POSTER_MB * 1048576) return flyerProblem('This image is too large.', 'Your file is ' + mb(file.size) + '. The limit is ' + POSTER_MB + ' MB.');
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); flyerProblem('This image could not be opened.', 'It may be damaged. Try saving it again as JPG or PNG.'); };
+      img.onload = function () {
+        KSN.editImage(img, function (square) {   // same crop tool as Create event
+          if (square) { st.poster = square; st.posterFull = KSN.originalCopy(img); flyerOk(); drawFlyer(); }
+          URL.revokeObjectURL(url);
+        });
+      };
+      img.src = url;
+    });
+    q('#edThumbs').addEventListener('click', function (ev) {
+      if (!ev.target.closest('.ed-rm')) return;
+      KSN.confirmBox('Remove this flyer?', 'The event will show its name instead until you upload a new flyer.').then(function (yes) {
+        if (yes) { st.poster = ''; st.posterFull = ''; drawFlyer(); }
+      });
+    });
+
+    /* ticket types: name, price (0 = free), quantity (never below what is already sold), description */
+    function drawTiers() {
+      q('#edTiers').innerHTML = st.tiers.map(function (t, i) {
+        var s = sold[t.id] || 0;
+        return '<div class="ed-tier" data-i="' + i + '">' +
+          '<input class="ce-in ed-tn" data-k="name" value="' + esc(t.name) + '" aria-label="Ticket name" maxlength="40">' +
+          '<label class="ed-sm"><span>Price (RWF)</span><input class="ce-in" data-k="price" type="number" min="0" step="100" inputmode="numeric" value="' + (Number(t.price) || 0) + '"></label>' +
+          '<label class="ed-sm"><span>Quantity</span><input class="ce-in" data-k="qty" type="number" min="' + Math.max(1, s) + '" step="1" inputmode="numeric" value="' + (Number(t.qty) || '') + '"></label>' +
+          '<input class="ce-in ed-td" data-k="desc" value="' + esc(t.desc || '') + '" placeholder="Description (optional)" aria-label="Ticket description" maxlength="80">' +
+          '<div class="ed-tier-foot"><small>' + (s ? s + ' sold' : 'None sold yet') + '</small>' +
+            (s ? '' : (st.tiers.length > 1 ? '<button type="button" class="ed-tier-rm" aria-label="Remove ' + esc(t.name) + '">Remove</button>' : '')) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+    q('#edTiers').addEventListener('input', function (ev) {
+      var el = ev.target.closest('[data-k]'); if (!el) return;
+      var t = st.tiers[+el.closest('.ed-tier').dataset.i]; t[el.dataset.k] = el.type === 'number' ? el.value : el.value;
+    });
+    q('#edTiers').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.ed-tier-rm'); if (!b) return;
+      st.tiers.splice(+b.closest('.ed-tier').dataset.i, 1); drawTiers();
+    });
+    q('#edAdd').onclick = function () {
+      st.tiers.push({ id: '', name: 'Ticket ' + (st.tiers.length + 1), price: 0, qty: 50, desc: '', type: 'Non Consumable', ends: 'At start' });
+      drawTiers(); var all = dlg.querySelectorAll('.ed-tn'); all[all.length - 1].focus();
+    };
+    drawFlyer(); drawTiers();
+
+    /* save */
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      dlg.querySelectorAll('.bad').forEach(function (x) { if (x.id !== 'edDrop') x.classList.remove('bad'); });
+      var err = function (el, msg) { if (el) { el.classList.add('bad'); el.focus(); } q('#edErr').textContent = msg; };
+      if (KSN.hasEnded(e)) return err(null, 'This event has ended and can no longer be edited.');
+      if (!f.title.value.trim()) return err(f.title, 'Give your event a name.');
+      if (!f.fromDate.value || !f.fromTime.value) return err(f.fromDate, 'Pick when the event starts.');
+      var startMoved = f.fromDate.value + f.fromTime.value !== e.date + e.start;
+      if (startMoved && KSN.parseDate(f.fromDate.value) < KSN.today()) return err(f.fromDate, 'The start date is in the past.');
+      if (!f.toDate.value || !f.toTime.value) return err(f.toDate, 'Pick when the event ends.');
+      if (f.toDate.value + f.toTime.value <= f.fromDate.value + f.fromTime.value) return err(f.toTime, 'The end must be after the start.');
+      if (!f.venue.value.trim()) return err(f.venue, 'Add the location.');
+      if (!f.description.value.trim()) return err(f.description, 'Tell people about your event.');
+      if (!st.tiers.length) return err(null, 'Add at least one ticket type.');
+      for (var i = 0; i < st.tiers.length; i++) {
+        var t = st.tiers[i], box = dlg.querySelector('.ed-tier[data-i="' + i + '"]'), s = sold[t.id] || 0;
+        if (!String(t.name).trim()) return err(box.querySelector('[data-k="name"]'), 'Every ticket needs a name.');
+        if (!(Number(t.price) >= 0)) return err(box.querySelector('[data-k="price"]'), 'Set a price for ' + t.name + ' (0 for free).');
+        if (!(Number(t.qty) > 0)) return err(box.querySelector('[data-k="qty"]'), 'Set how many ' + t.name + ' tickets are available.');
+        if (Number(t.qty) < s) return err(box.querySelector('[data-k="qty"]'), s + ' ' + t.name + ' tickets are already sold, so the quantity cannot be lower than ' + s + '.');
+      }
+      var stamp = Date.now().toString(36).slice(-4);
+      var upd = Object.assign({}, e, {
+        title: f.title.value.trim(), cat: f.cat.value,
+        date: f.fromDate.value, start: f.fromTime.value, endDate: f.toDate.value, end: f.toTime.value,
+        venue: f.venue.value.trim(), address: f.venue.value.trim(), description: f.description.value.trim(),
+        poster: st.poster, posterFull: st.posterFull, updatedAt: new Date().toISOString(),
+        tiers: st.tiers.map(function (t, i) {
+          return { id: t.id || (KSN.slug(t.name) + '-' + i + '-' + stamp), name: String(t.name).trim(), price: Number(t.price) || 0, qty: Number(t.qty),
+            type: t.type || 'Non Consumable', desc: t.desc || '', ends: t.ends || 'At start', note: t.desc || (t.qty + ' available') };
+        })
+      });
+      var all = KSN.store.get('ksn-my-events', []), at = -1;
+      all.forEach(function (x, n) { if (x.id === e.id) at = n; });
+      if (at < 0) return err(null, 'This event no longer exists.');
+      all[at] = upd;
+      if (!KSN.store.set('ksn-my-events', all)) {   // browser storage full: drop the uncropped original, then the flyer
+        upd.posterFull = ''; all[at] = upd;
+        if (!KSN.store.set('ksn-my-events', all)) { upd.poster = ''; all[at] = upd; KSN.store.set('ksn-my-events', all); }
+      }
+      closeEd();
+      location.replace('preview.html?id=' + encodeURIComponent(e.id) + '&saved=1');   // show the saved event, with Done
+    });
+    function closeEd() { try { dlg.close(); } catch (x) {} dlg.remove(); }
+    var cancel = function () { closeEd(); var b = $('#editBtn'); if (b) b.focus(); };
+    q('.ed-x').onclick = cancel; q('.ed-cancel').onclick = cancel;
+    dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); if (!document.querySelector('.ie-dlg, .cf-dlg')) cancel(); });   // Esc (not while cropping)
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    f.title.focus();
+  }
+  var eb = $('#editBtn'); if (eb) eb.onclick = openEditor;
+  if (openEdit) {
+    if (history.replaceState) history.replaceState(null, '', 'preview.html?id=' + encodeURIComponent(e.id));
+    if (ended) KSN.toast('This event has ended and can no longer be edited.'); else openEditor();
+  }
+
+  // edited or deleted in another tab: show the latest (not while you are editing here)
+  window.addEventListener('ksn:data-changed', function () { if (!document.querySelector('.ed-dlg')) location.reload(); });
+})();
+</script>
+</body>
+</html>

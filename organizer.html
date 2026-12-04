@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSN EVENTS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header data-header="organizer"></header>
+
+  <div class="dash">
+    <nav class="side" aria-label="Organizer menu">
+      <span class="side-title">Organizer dashboard</span>
+      <a href="overview.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
+      <a href="events.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</a>
+      <a href="scan.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan tickets</a>
+      <a href="organizer.html" class="side-create" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
+    </nav>
+
+    <main class="dash-main">
+      <h1 class="sr-only">Create event</h1>
+      <form class="ce" id="form" novalidate>
+        <!-- left column -->
+        <div class="ce-col">
+          <label class="ce-drop" id="drop">
+            <input type="file" id="file" accept="image/jpeg,image/png" class="sr-only">
+            <span id="dropInner" class="ce-drop-in">
+              <svg width="72" height="56" viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 44H16A13 13 0 1 1 19 18.3 18 18 0 0 1 54 21a11.5 11.5 0 0 1 1 23h-3"/><path d="M36 50V28M28 35l8-8 8 8"/></svg>
+              <b>Upload Event Flyer!</b>
+              <small>Size: any size (square)<br>Formats: JPG, JPEG, PNG · 10 MB max</small>
+            </span>
+          </label>
+          <!-- why the flyer was not accepted (shown right under the flyer box) -->
+          <p class="ce-drop-err" id="flyerErr" role="alert" hidden></p>
+
+          <input class="ce-in" name="title" type="text" placeholder="Event Name" aria-label="Event name" maxlength="80">
+
+          <div class="ce-when">
+            <span class="ce-cal"><span id="wMon">NOV</span><b id="wDay">24</b></span>
+            <span class="ce-when-t"><b id="wLong"></b><small id="wTimes"></small></span>
+          </div>
+
+          <div class="ce-box ce-dates">
+            <span class="ce-lbl">From</span>
+            <input class="ce-in" name="fromDate" type="date" aria-label="Start date">
+            <input class="ce-in ce-time" name="fromTime" type="time" aria-label="Start time">
+            <span class="ce-lbl">To</span>
+            <input class="ce-in" name="toDate" type="date" aria-label="End date">
+            <input class="ce-in ce-time" name="toTime" type="time" aria-label="End time">
+          </div>
+
+          <div class="ce-loc">
+            <span class="ce-pin" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+            <input class="ce-in" name="venue" type="text" placeholder="Type location.." aria-label="Location" list="venues">
+            <datalist id="venues"></datalist>
+          </div>
+        </div>
+
+        <!-- right column -->
+        <div class="ce-col">
+          <label class="ce-field"><span class="ce-req">About your event</span>
+            <textarea class="ce-in" name="description" rows="4" maxlength="1000" placeholder="Type something..."></textarea>
+            <small class="ce-count"><span id="chars">0</span> / 1000</small>
+          </label>
+
+          <label class="ce-field"><span class="ce-req">Category</span>
+            <select class="ce-in" name="cat"><option value="">Select event category</option></select>
+          </label>
+
+          <section class="ce-tickets" aria-labelledby="tkH">
+            <div class="ce-tickets-h"><h2 id="tkH">Ticket options</h2>
+              <label class="ce-switch">Free<input type="checkbox" id="free" role="switch"><span></span></label>
+            </div>
+            <div class="ce-tickets-b">
+              <div id="tiers"></div>
+              <button type="button" class="ce-add" id="addTier">+ Add tickets</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- full width, under both columns -->
+        <div class="ce-foot">
+          <p class="err" id="err" role="alert"></p>
+          <button type="submit" class="btn btn-red ce-publish">Publish event</button>
+        </div>
+      </form>
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, $$ = KSN.$$, esc = KSN.esc, form = $('#form');
+  var me = KSN.store.get('ksn-organizer', null);
+  if (!me) { location.replace('login.html'); return; }
+
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var iso = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var ord = function (n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+  var poster = '', posterFull = '';   // square crop (cards, event page) + the photo as uploaded (full-size view)
+  var originalCopy = KSN.originalCopy;   // shared (js/common.js)
+
+  /* ---- selects ---- */
+  form.cat.innerHTML += SITE.categories.map(function (c) { return '<option>' + c + '</option>'; }).join('');
+  var venues = {}; KSN.upcoming().concat(KSN.myEvents(me)).forEach(function (e) { venues[e.venue] = 1; });   // public venue names only
+  $('#venues').innerHTML = Object.keys(venues).map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
+
+  /* ---- default dates: today, next full hour, 4 hours long ---- */
+  var start = new Date(); start.setMinutes(0, 0, 0); start.setHours(start.getHours() + 1);
+  var end = new Date(start.getTime() + 4 * 36e5);
+  form.fromDate.value = iso(start); form.fromTime.value = pad(start.getHours()) + ':00';
+  form.toDate.value = iso(end); form.toTime.value = pad(end.getHours()) + ':00';
+  form.fromDate.min = iso(KSN.today()); form.toDate.min = iso(KSN.today());
+
+  function renderWhen() {
+    var d = KSN.parseDate(form.fromDate.value || iso(KSN.today()));
+    $('#wMon').textContent = MON[d.getMonth()].toUpperCase();
+    $('#wDay').textContent = d.getDate();
+    $('#wLong').textContent = DAYS[d.getDay()] + ', ' + ord(d.getDate()) + ' ' + MONTHS[d.getMonth()];
+    $('#wTimes').textContent = KSN.time(form.fromTime.value || '19:00') + ' - ' + KSN.time(form.toTime.value || '23:00');
+  }
+  form.fromDate.addEventListener('change', function () {
+    if (!form.toDate.value || form.toDate.value < form.fromDate.value) form.toDate.value = form.fromDate.value;
+    form.toDate.min = form.fromDate.value;
+  });
+  ['fromDate', 'fromTime', 'toDate', 'toTime'].forEach(function (n) { form[n].addEventListener('input', renderWhen); form[n].addEventListener('change', renderWhen); });
+  renderWhen();
+
+  form.description.addEventListener('input', function () { $('#chars').textContent = this.value.length; });
+
+  /* ---- ticket tiers ---- */
+  var tiers = [{ name: 'Regular', price: 10000, qty: 100, type: 'Non Consumable', desc: '', ends: 'At start' }];
+  var TYPES = ['Non Consumable', 'Consumable'], ENDS = ['At start', '1 hour before', '1 day before'];
+  var TK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/></svg>';
+  function opts(list, cur) { return list.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join(''); }
+  function renderTiers() {
+    var free = $('#free').checked;
+    $('#tiers').innerHTML = tiers.map(function (t, i) {
+      return '<div class="tk" data-i="' + i + '">' +
+        '<div class="tk-head"><span class="tk-ic">' + TK + '</span><input class="tk-name" data-k="name" value="' + esc(t.name) + '" aria-label="Ticket name" placeholder="Ticket name">' +
+          (tiers.length > 1 ? '<button type="button" class="tk-rm" aria-label="Remove ' + esc(t.name) + ' ticket">×</button>' : '') + '</div>' +
+        (free ? '' : '<div class="tk-row"><span>Price</span><div class="tk-cell"><input data-k="price" type="number" min="0" step="500" value="' + esc(t.price) + '" aria-label="Price"><em>RWF</em></div></div>') +
+        '<div class="tk-row"><span>Quantity</span><div class="tk-cell"><input data-k="qty" type="number" min="1" value="' + esc(t.qty) + '" aria-label="Quantity"></div></div>' +
+        '<div class="tk-row"><span>Type</span><div class="tk-cell"><select data-k="type" aria-label="Type">' + opts(TYPES, t.type) + '</select></div></div>' +
+        '<div class="tk-row tall"><span>Description</span><div class="tk-cell"><textarea data-k="desc" rows="2" placeholder="( Optional )" aria-label="Description">' + esc(t.desc) + '</textarea></div></div>' +
+        '<details class="tk-extra"><summary>Extra info ( Optional )</summary>' +
+          '<div class="tk-row"><span>Sales end</span><div class="tk-cell"><select data-k="ends" aria-label="Sales end">' + opts(ENDS, t.ends) + '</select></div></div></details>' +
+      '</div>';
+    }).join('');
+  }
+  $('#tiers').addEventListener('input', function (ev) {
+    var k = ev.target.dataset.k, box = ev.target.closest('.tk'); if (!k || !box) return;
+    tiers[+box.dataset.i][k] = (k === 'price' || k === 'qty') ? Number(ev.target.value) : ev.target.value;
+  });
+  $('#tiers').addEventListener('change', function (ev) { var k = ev.target.dataset.k, box = ev.target.closest('.tk'); if (k && box) tiers[+box.dataset.i][k] = ev.target.value; });
+  $('#tiers').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.tk-rm'); if (!b) return;
+    tiers.splice(+b.closest('.tk').dataset.i, 1); renderTiers();
+  });
+  $('#addTier').onclick = function () {
+    var names = ['VIP', 'VVIP', 'Early bird', 'Table'];
+    tiers.push({ name: names[tiers.length - 1] || 'Ticket ' + (tiers.length + 1), price: 0, qty: 50, type: 'Non Consumable', desc: '', ends: 'At start' });
+    renderTiers();
+  };
+  $('#free').onchange = renderTiers;
+  renderTiers();
+
+  /* ---- flyer upload (scaled down so it fits in browser storage) ---- */
+  function showPoster() {
+    $('#dropInner').innerHTML = '<img src="' + poster + '" alt="Event flyer preview"><small>Click to change the flyer</small>';
+    $('#drop').classList.add('has-img');
+  }
+  var POSTER_MB = 10;   // flyers: any size, but square (width = height); JPG/PNG up to 10 MB
+  /* tell the organizer exactly why the flyer was not accepted, right under the flyer box (scrolled into view if needed) */
+  function flyerProblem(title, detail) {
+    var box = $('#flyerErr');
+    box.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>' +
+      '<span><b>' + KSN.esc(title) + '</b>' + (detail ? ' ' + KSN.esc(detail) : '') + '</span>';
+    box.hidden = false;
+    $('#drop').classList.add('bad');
+    if (box.getBoundingClientRect().bottom > window.innerHeight || box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function flyerOk() { $('#flyerErr').hidden = true; $('#drop').classList.remove('bad'); }
+  var mb = function (bytes) { return (bytes / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB'; };
+  function readPoster(file) {
+    $('#file').value = '';   // allow picking the same file again after fixing it
+    if (!file) return flyerProblem('No image was found.', 'Drop or choose one JPG or PNG file.');
+    var ext = (String(file.name).split('.').pop() || '').toUpperCase();
+    if (!/^image\/(jpeg|png)$/.test(file.type))
+      return flyerProblem('This file type is not accepted.', 'Your file is ' + (ext && ext.length <= 5 ? ext : 'not an image') + '. Use a JPG, JPEG or PNG image.');
+    if (file.size > POSTER_MB * 1024 * 1024)
+      return flyerProblem('This image is too large.', 'Your file is ' + mb(file.size) + '. The limit is ' + POSTER_MB + ' MB — save it smaller or compress it, then try again.');
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onerror = function () { URL.revokeObjectURL(url); flyerProblem('This image could not be opened.', 'It may be damaged. Try saving it again as JPG or PNG.'); };
+    img.onload = function () {
+      // any size: the organizer crops it to a square in the "Edit image" window (zoom, rotate, drag)
+      editImage(img, function (dataUrl) {
+        if (!dataUrl) { URL.revokeObjectURL(url); return; }   // Cancel: keep the flyer they had
+        // also keep the whole photo as uploaded (before cropping) for the full-size view on the event page
+        posterFull = originalCopy(img);
+        URL.revokeObjectURL(url);
+        flyerOk(); poster = dataUrl; showPoster();
+      });
+    };
+    img.src = url;
+  }
+
+  var editImage = KSN.editImage;   // shared crop tool (js/common.js)
+  $('#file').onchange = function () { readPoster(this.files[0]); };
+  var drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('drag'); }); });
+  ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('drag'); }); });
+  drop.addEventListener('drop', function (e) {
+    var files = e.dataTransfer.files;
+    if (files.length > 1) return flyerProblem('Only one flyer at a time.', 'Drop a single JPG or PNG image.');
+    readPoster(files[0]);
+  });
+
+  /* ---- edit mode: organizer.html?edit=<event id> (your own events, before they end) ---- */
+  var editing = null, editId = KSN.param('edit');
+  function fillFrom(t) {
+    form.title.value = t.title; form.description.value = t.description || ''; form.cat.value = t.cat; form.venue.value = t.venue;
+    form.fromDate.value = t.date; form.fromTime.value = t.start; form.toDate.value = t.endDate || t.date; form.toTime.value = t.end;
+    $('#chars').textContent = form.description.value.length;
+    // each ticket type keeps its id, so tickets already sold stay linked to it
+    tiers = t.tiers.map(function (x) { return { id: x.id, name: x.name, price: x.price, qty: x.qty || 100, type: x.type || 'Non Consumable', desc: x.desc || '', ends: x.ends || 'At start' }; });
+    $('#free').checked = tiers.every(function (x) { return !x.price; });
+    if (t.poster) { poster = t.poster; posterFull = t.posterFull || ''; showPoster(); }
+    renderTiers(); renderWhen();
+  }
+  if (editId) {
+    editing = KSN.myEvents(me).filter(function (e) { return e.id === editId; })[0] || null;
+    var block = !editing ? 'That event was not found in your events.' : KSN.hasEnded(editing) ? 'This event has ended and can no longer be edited.' : '';
+    if (block) {
+      editing = null;
+      $('#err').textContent = block;
+      KSN.toast(block);
+      setTimeout(function () { location.replace('events.html'); }, 1800);
+    } else {
+      fillFrom(editing);
+      $('.ce-publish').textContent = 'Save changes';
+      $('.dash-main h1').textContent = 'Edit event';
+      form.fromDate.min = iso(KSN.today());
+    }
+  }
+
+  /* ---- publish / save (stored in this browser until a backend is connected) ---- */
+  form.addEventListener('submit', function (ev) {
+    if (editId && !editing) { ev.preventDefault(); return; }   // blocked edit link
+    ev.preventDefault();
+    $$('.ce-in, .tk input', form).forEach(function (i) { i.classList.remove('bad'); });
+    var err = function (el, msg) { if (el) { el.classList.add('bad'); el.focus(); } $('#err').textContent = msg; };
+    var free = $('#free').checked;
+    if (!form.title.value.trim()) return err(form.title, 'Give your event a name.');
+    if (!form.fromDate.value || !form.fromTime.value) return err(form.fromDate, 'Pick when the event starts.');
+    if (KSN.parseDate(form.fromDate.value) < KSN.today()) return err(form.fromDate, 'The start date is in the past.');
+    if (!form.toDate.value || !form.toTime.value) return err(form.toDate, 'Pick when the event ends.');
+    if (form.toDate.value + form.toTime.value <= form.fromDate.value + form.fromTime.value) return err(form.toTime, 'The end must be after the start.');
+    if (!form.venue.value.trim()) return err(form.venue, 'Add the location.');
+    if (!form.description.value.trim()) return err(form.description, 'Tell people about your event.');
+    if (!form.cat.value) return err(form.cat, 'Choose a category.');
+    for (var i = 0; i < tiers.length; i++) {
+      var box = $('.tk[data-i="' + i + '"]');
+      if (!String(tiers[i].name).trim()) return err($('.tk-name', box), 'Every ticket needs a name.');
+      if (!free && !(Number(tiers[i].price) > 0)) return err($('[data-k="price"]', box), 'Set a price for ' + tiers[i].name + ', or switch on Free.');
+      if (!(Number(tiers[i].qty) > 0)) return err($('[data-k="qty"]', box), 'Set how many ' + tiers[i].name + ' tickets are available.');
+    }
+    $('#err').textContent = '';
+    if (!editing) return askPublish(save);   // new event: "Create this event?" → Confirm publishes it
+    save();
+  });
+
+  /* "Create this event?" — Cancel / ✕ / Esc keep you on the form; Confirm publishes (spinner while saving) */
+  function askPublish(onConfirm) {
+    var dlg = document.createElement('dialog');
+    dlg.className = 'pc-dlg';
+    dlg.setAttribute('aria-labelledby', 'pcTitle');
+    dlg.setAttribute('aria-describedby', 'pcText');
+    dlg.innerHTML =
+      '<button type="button" class="pc-x" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '<span class="pc-ic" aria-hidden="true">!</span>' +
+      '<h2 id="pcTitle">Create this event?</h2>' +
+      '<p id="pcText">By clicking confirm your event will be publicly accessible by everyone!</p>' +
+      '<div class="pc-btns"><button type="button" class="pc-cancel">Cancel</button><button type="button" class="pc-ok">Confirm</button></div>';
+    document.body.appendChild(dlg);
+    var busy = false;
+    var close = function () { if (busy) return; try { dlg.close(); } catch (x) {} dlg.remove(); $('.ce-publish').focus(); };
+    dlg.querySelector('.pc-x').onclick = close;
+    dlg.querySelector('.pc-cancel').onclick = close;
+    dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); close(); });   // Esc
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) close(); });   // click outside
+    dlg.querySelector('.pc-ok').onclick = function () {
+      busy = true;
+      var ok = this; ok.disabled = true; dlg.querySelector('.pc-cancel').disabled = true; dlg.querySelector('.pc-x').disabled = true;
+      ok.innerHTML = '<span class="pc-spin" aria-hidden="true"></span>Confirm';
+      ok.setAttribute('aria-busy', 'true');
+      setTimeout(function () {
+        var ev = onConfirm();   // publish
+        if (!ev) { busy = false; close(); return; }
+        // the same window turns into "EVENT CREATED SUCCESSFUL!" with View Event
+        var view = 'preview.html?id=' + encodeURIComponent(ev.id) + '&published=1';
+        dlg.classList.add('is-done');
+        dlg.setAttribute('aria-labelledby', 'pcDone');
+        dlg.innerHTML =
+          '<button type="button" class="pc-x" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+          '<span class="pc-ic pc-ok-ic" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+          '<h2 id="pcDone" class="pc-done-t">EVENT CREATED SUCCESSFUL!</h2>' +
+          '<p>Your event is currently live. Visit your event page to start sharing your event link!</p>' +
+          '<a class="pc-view" href="' + view + '">View Event</a>';
+        // ✕ / Esc after publishing: the event is already live, so go to your Events list (never back to a filled form)
+        var leave = function () { location.href = 'events.html'; };
+        dlg.querySelector('.pc-x').onclick = leave;
+        dlg.addEventListener('cancel', function (e2) { e2.preventDefault(); leave(); });
+        busy = true;   // clicks outside do nothing now
+        dlg.querySelector('.pc-view').focus();
+      }, 500);
+    };
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    dlg.querySelector('.pc-ok').focus();
+  }
+
+  function save() {
+    var free = $('#free').checked;
+    var title = form.title.value.trim(), cat = form.cat.value;
+    var e = {
+      id: KSN.slug(title), title: title, cat: cat,
+      color: ['Parties', 'Festivals', 'Comedy'].indexOf(cat) >= 0 ? '#C60B22' : '#1A1A1A',
+      date: form.fromDate.value, start: form.fromTime.value, endDate: form.toDate.value, end: form.toTime.value,
+      venue: form.venue.value.trim(), address: form.venue.value.trim(),
+      ownerId: me.id,   // the account that owns this event
+      organizer: KSN.handleOf(me) || me.brand || me.name, description: form.description.value.trim(), poster: poster, posterFull: posterFull,
+      tiers: tiers.map(function (t, i) {
+        // an existing ticket type keeps its id when edited (renamed, re-priced…), so tickets already sold still count
+        return { id: t.id || (KSN.slug(t.name) + '-' + i + '-' + Date.now().toString(36).slice(-4)), name: String(t.name).trim(), price: free ? 0 : Number(t.price), qty: Number(t.qty),
+          type: t.type, desc: t.desc, ends: t.ends, note: t.desc || (t.qty + ' available') };
+      })
+    };
+    var mine = KSN.store.get('ksn-my-events', []);
+    if (editing && KSN.hasEnded(editing)) {   // it ended while the form was open
+      $('#err').textContent = 'This event has ended and can no longer be edited.';
+      KSN.toast('This event has ended and can no longer be edited.');
+      return;
+    }
+    if (editing) {
+      // save over the same event (same id, so its link and ticket orders stay valid)
+      e = Object.assign({}, editing, e, { id: editing.id, ownerId: editing.ownerId || me.id, updatedAt: new Date().toISOString() });
+      var at = -1; mine.forEach(function (x, n) { if (x.id === editing.id) at = n; });
+      if (at < 0) { $('#err').textContent = 'This event no longer exists.'; return; }
+      mine[at] = e;
+      if (!KSN.store.set('ksn-my-events', mine)) { e.posterFull = ''; mine[at] = e; if (!KSN.store.set('ksn-my-events', mine)) { e.poster = ''; mine[at] = e; KSN.store.set('ksn-my-events', mine); } }
+    } else {
+      if (KSN.allEvents().some(function (x) { return x.id === e.id; })) e.id += '-' + Date.now().toString(36).slice(-4);
+      mine.unshift(e);
+      if (!KSN.store.set('ksn-my-events', mine)) { e.posterFull = ''; mine[0] = e; if (!KSN.store.set('ksn-my-events', mine)) { e.poster = ''; mine[0] = e; KSN.store.set('ksn-my-events', mine); } }
+    }
+    var pub = $('.ce-publish'); pub.disabled = true; pub.textContent = editing ? 'Saving…' : 'Published';
+    // edit (older link): straight to the event preview; new event: the "EVENT CREATED SUCCESSFUL!" window shows View Event
+    if (editing) location.href = 'preview.html?id=' + encodeURIComponent(e.id) + '&saved=1';
+    return e;
+  }
+
+  $$('[data-soon]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); KSN.toast(a.textContent.trim() + ' is coming soon.'); }; });
+})();
+</script>
+</body>
+</html>
