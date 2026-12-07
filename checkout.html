@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261207b">
+<link rel="stylesheet" href="css/style.css?v=20261207c">
 </head>
 <body>
 <div class="page">
@@ -96,8 +96,8 @@
   <footer data-footer></footer>
 </div>
 
-<script src="js/data.js?v=20261207b"></script>
-<script src="js/common.js?v=20261207b"></script>
+<script src="js/data.js?v=20261207c"></script>
+<script src="js/common.js?v=20261207c"></script>
 <script>
 (function () {
   var $ = KSN.$, $$ = KSN.$$, esc = KSN.esc;
@@ -245,6 +245,8 @@
         id: 'ORD-' + Date.now().toString(36).toUpperCase(), at: at,
         eventId: e.id, eventTitle: e.title, name: buyer, phone: $('#phone').value.trim(), email: $('#email').value.trim(),
         method: method, total: total, tickets: seats.length,
+        fee: total - sub,                                                   // service fee (KSN's)
+        commission: KSN.isOwnerEvent(e) ? 0 : KSN.commissionRate(e.ownerId),   // KSN's % at the time of sale
         items: items.map(function (i) { return { tierId: i.tier.id, tier: i.tier.name, n: i.n, price: i.tier.price }; })
       };
       // one separate ticket per seat: its own code, holder (or guest name) and signature

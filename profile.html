@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261207b">
+<link rel="stylesheet" href="css/style.css?v=20261207c">
 </head>
 <body>
 <div class="page">
@@ -104,14 +104,15 @@
               <div><small>Mobile money</small><b><span id="balMomo">0</span> <em>RWF</em></b></div>
               <button type="button" class="btn bal-out" data-kind="momo" id="outMomo">Cash out</button>
             </div>
+            <p class="bal-note" id="balNote" hidden></p>
           </section>
       </div>
     </main>
   </div>
 </div>
 
-<script src="js/data.js?v=20261207b"></script>
-<script src="js/common.js?v=20261207b"></script>
+<script src="js/data.js?v=20261207c"></script>
+<script src="js/common.js?v=20261207c"></script>
 <script>
 (function () {
   var $ = KSN.$, esc = KSN.esc;
@@ -253,7 +254,8 @@
      FRONT-END ONLY: a real cash-out needs the payment provider's payout API. */
   function balance() {
     var ids = KSN.myEventIds(me), total = 0;
-    KSN.store.get('ksn-orders', []).forEach(function (o) { if (ids.indexOf(o.eventId) >= 0 && o.total > 0) total += o.total; });
+    // what the organizer earns: ticket money minus KSN's commission (the % saved on each order)
+    KSN.store.get('ksn-orders', []).forEach(function (o) { if (ids.indexOf(o.eventId) >= 0 && o.total > 0) total += KSN.orderSplit(o).net; });
     // requested + paid cash-outs reduce the balance; ones the site owner rejected go back to it
     KSN.myPayouts(me).forEach(function (p) { if (p.status !== 'rejected') total -= p.amount; });
     return Math.max(0, total);
@@ -262,6 +264,9 @@
     var b = balance();
     $('#balMomo').textContent = Math.round(b).toLocaleString('en-US');
     $('#outMomo').disabled = !b;
+    var rate = KSN.commissionRate(me.id);
+    $('#balNote').hidden = !rate;
+    $('#balNote').textContent = rate ? 'After the KSN Events commission of ' + rate + '% on ticket sales.' : '';
   }
   $('#outMomo').addEventListener('click', function () {
     var amount = balance();

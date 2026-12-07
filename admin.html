@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261207b">
+<link rel="stylesheet" href="css/style.css?v=20261207c">
 </head>
 <body>
 <div class="page">
@@ -48,6 +48,7 @@
       <a href="#overview" data-tab="overview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
       <a href="#events" data-tab="events"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>All events</a>
       <a href="#mine" data-tab="mine"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/></svg>My Events</a>
+      <a href="#percent" data-tab="percent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>Percentages</a>
       <a href="#organizers" data-tab="organizers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Organizers</a>
       <a href="organizer.html?owner=1" class="side-create own-create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
       <div class="own-side-foot">
@@ -90,6 +91,48 @@
           <p class="own-mysum">Published as <b>KSN Events</b><span id="myTick"></span> <span class="own-muted">@ksn</span> · <span id="mySum"></span></p>
           <div class="ev-card"><div class="ev-scroll"><table class="ev-table own-table"><thead><tr><th>#</th><th>Event</th><th>Status</th><th>Date</th><th>Tickets</th><th>Revenue</th><th>Actions</th></tr></thead><tbody id="myRows"></tbody></table></div>
             <p class="own-empty" id="myEmpty" hidden>No events match.</p></div>
+        </section>
+
+        <!-- PERCENTAGES: KSN commission + sales share report -->
+        <section data-panel="percent" hidden>
+          <div class="ov-bar"><h1>Percentages</h1>
+            <div class="ov-filters">
+              <label class="sr-only" for="pcRange">Date range</label>
+              <select class="ov-ctl" id="pcRange"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all" selected>All time</option></select>
+            </div>
+          </div>
+          <div class="stats own-stats">
+            <div class="stat"><small>Ticket sales</small><b><span id="pcGross">0</span><em>RWF</em></b></div>
+            <div class="stat"><small>KSN commission</small><b><span id="pcCut">0</span><em>RWF</em></b></div>
+            <div class="stat"><small>KSN's own events</small><b><span id="pcOwn">0</span><em>RWF</em></b></div>
+            <div class="stat"><small>Organizers earn</small><b><span id="pcNet">0</span><em>RWF</em></b></div>
+          </div>
+
+          <div class="own-card own-group">
+            <div class="own-group-h"><h2>KSN commission</h2></div>
+            <form class="pc-rate" id="pcRateForm" novalidate>
+              <label for="pcRate">Default commission for all organizers</label>
+              <div class="pc-rate-row">
+                <span class="pc-pct"><input class="ov-ctl" type="number" id="pcRate" min="0" max="100" step="0.5" inputmode="decimal"><em>%</em></span>
+                <button type="submit" class="btn btn-red own-new">Save</button>
+              </div>
+              <p class="own-muted pc-help">KSN keeps this % of each organizer's ticket sales; the organizer's balance and cash-out are what is left. The % is saved on each sale, so a new % only applies to sales made after you change it. KSN's own events keep 100%.</p>
+              <p class="err" id="pcErr" role="alert"></p>
+            </form>
+            <h3 class="pc-sub">Per organizer</h3>
+            <p class="own-muted pc-help">Leave empty to use the default. Changes save when you leave the box.</p>
+            <div class="ev-scroll"><table class="ev-table own-table pc-table"><thead><tr><th>Organizer</th><th>Commission</th><th>Sales</th><th>KSN gets</th><th>They earn</th></tr></thead><tbody id="pcOrgRows"></tbody></table></div>
+            <p class="own-empty" id="pcOrgEmpty" hidden>No organizers yet.</p>
+          </div>
+
+          <div class="own-card own-group">
+            <div class="own-group-h"><h2>Sales share</h2></div>
+            <div class="pc-share">
+              <div><h3 class="pc-sub">By organizer</h3><div id="pcByOrg"></div></div>
+              <div><h3 class="pc-sub">By event</h3><div id="pcByEvent"></div></div>
+              <div><h3 class="pc-sub">By ticket type</h3><div id="pcByTier"></div></div>
+            </div>
+          </div>
         </section>
 
         <section data-panel="events" hidden>
@@ -144,8 +187,8 @@
   </div>
 </div>
 
-<script src="js/data.js?v=20261207b"></script>
-<script src="js/common.js?v=20261207b"></script>
+<script src="js/data.js?v=20261207c"></script>
+<script src="js/common.js?v=20261207c"></script>
 <script>
 (function () {
   var $ = KSN.$, $$ = KSN.$$, esc = KSN.esc;
@@ -296,12 +339,21 @@
     orders().forEach(function (o) { if (o.eventId === eventId) { s.tickets += o.tickets || 0; s.revenue += o.total || 0; } });
     return s;
   }
+  /* ticket money of one event split between KSN (commission) and the organizer */
+  function earnings(e, from) {
+    var r = { gross: 0, cut: 0, net: 0, tickets: 0 };
+    orders().forEach(function (o) {
+      if (o.eventId !== e.id || (from && new Date(o.at) < from)) return;
+      var s = KSN.orderSplit(o, e); r.gross += s.gross; r.cut += s.cut; r.net += s.net; r.tickets += o.tickets || 0;
+    });
+    return r;
+  }
   function eventStatus(e) { return KSN.isHidden(e.id) ? 'hidden' : KSN.hasEnded(e) ? 'ended' : 'live'; }
   var STATUS = { live: 'Live', hidden: 'Hidden', ended: 'Ended', requested: 'Requested', paid: 'Paid', rejected: 'Rejected' };
   var badge = function (s) { return '<span class="own-st own-st-' + s + '">' + STATUS[s] + '</span>'; };
 
   /* ================= tabs ================= */
-  var TABS = ['overview', 'events', 'mine', 'organizers', 'sales'];
+  var TABS = ['overview', 'events', 'mine', 'percent', 'organizers', 'sales'];
   function show(tab) {
     if (TABS.indexOf(tab) < 0) tab = 'overview';
     $$('[data-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== tab; });
@@ -439,6 +491,79 @@
   $('#evRows').addEventListener('click', onEventAction);
   $('#myRows').addEventListener('click', onEventAction);
 
+  /* ================= percentages ================= */
+  function pctFrom() { var r = $('#pcRange').value; return r === 'all' ? null : new Date(KSN.today().getTime() - (Number(r) - 1) * 864e5); }
+  var pct = function (part, whole) { return whole > 0 ? Math.round(part / whole * 1000) / 10 : 0; };
+  function shareRows(rows, total, unit) {
+    rows = rows.filter(function (r) { return r.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+    if (!rows.length) return '<p class="own-muted">No sales in this period.</p>';
+    return '<ul class="pc-bars">' + rows.slice(0, 10).map(function (r) {
+      var p = pct(r.v, total);
+      return '<li><div class="pc-bar-h"><span>' + r.label + '</span><b>' + p + '%</b></div>' +
+        '<div class="pc-bar" aria-hidden="true"><i style="width:' + Math.max(p, 1) + '%"></i></div>' +
+        '<small>' + (unit === 'tickets' ? num(r.v) + (r.v === 1 ? ' ticket' : ' tickets') : KSN.money(r.v)) + '</small></li>';
+    }).join('') + '</ul>';
+  }
+  function renderPercent() {
+    var from = pctFrom(), c = KSN.commissionSettings();
+    if (document.activeElement !== $('#pcRate')) $('#pcRate').value = c.rate;
+    var tot = { gross: 0, cut: 0, own: 0, net: 0 }, byOrg = {}, byEvent = [], byTier = {}, tierTickets = 0;
+    var accById = {}; accounts().forEach(function (a) { accById[a.id] = a; });
+    events().forEach(function (e) {
+      var s = earnings(e, from), own = KSN.isOwnerEvent(e);
+      tot.gross += s.gross; tot.cut += s.cut; tot.net += own ? 0 : s.net; if (own) tot.own += s.gross;
+      var acc = accById[e.ownerId];
+      var key = own ? 'ksn' : acc ? 'acc:' + acc.id : 'name:' + String(e.organizer || '').toLowerCase();
+      var label = own ? 'KSN Events' + KSN.tickHTML(KSN.OWNER_ORG, 13) : acc ? esc(acc.name || handleFor(acc)) + KSN.tickHTML(acc, 13) : esc(e.organizer || 'Unknown');
+      (byOrg[key] = byOrg[key] || { label: label, v: 0 }).v += s.gross;
+      byEvent.push({ label: esc(e.title), v: s.gross });
+    });
+    orders().forEach(function (o) {
+      if (from && new Date(o.at) < from) return;
+      (o.items || []).forEach(function (it) { var k = String(it.tier || 'Ticket'); byTier[k] = (byTier[k] || 0) + (Number(it.n) || 0); tierTickets += Number(it.n) || 0; });
+    });
+    $('#pcGross').textContent = num(tot.gross); $('#pcCut').textContent = num(tot.cut);
+    $('#pcOwn').textContent = num(tot.own); $('#pcNet').textContent = num(tot.net);
+    // per organizer commission
+    var list = accounts();
+    $('#pcOrgEmpty').hidden = list.length > 0;
+    $('#pcOrgRows').innerHTML = list.map(function (a) {
+      var s = { gross: 0, cut: 0, net: 0 };
+      events().forEach(function (e) { if (e.ownerId === a.id) { var x = earnings(e, from); s.gross += x.gross; s.cut += x.cut; s.net += x.net; } });
+      var own = c.per[a.id];
+      return '<tr><td><div class="ev-name"><span><b>' + esc(a.name || handleFor(a)) + KSN.tickHTML(a, 14) + '</b><small>@' + esc(handleFor(a)) + '</small></span></div></td>' +
+        '<td data-l="Commission"><span class="pc-pct"><input class="ov-ctl pc-org" type="number" min="0" max="100" step="0.5" inputmode="decimal" data-acc="' + esc(a.id) + '" value="' + (own === undefined || own === null ? '' : esc(own)) + '" placeholder="' + c.rate + '" aria-label="Commission for ' + esc(a.name || handleFor(a)) + ' (empty = default ' + c.rate + '%)"><em>%</em></span></td>' +
+        '<td class="nowrap" data-l="Sales">' + KSN.money(s.gross) + '</td>' +
+        '<td class="nowrap" data-l="KSN gets">' + KSN.money(s.cut) + '</td>' +
+        '<td class="nowrap" data-l="They earn"><b>' + KSN.money(s.net) + '</b></td></tr>';
+    }).join('');
+    $('#pcByOrg').innerHTML = shareRows(Object.keys(byOrg).map(function (k) { return byOrg[k]; }), tot.gross);
+    $('#pcByEvent').innerHTML = shareRows(byEvent, tot.gross);
+    $('#pcByTier').innerHTML = shareRows(Object.keys(byTier).map(function (k) { return { label: esc(k), v: byTier[k] }; }), tierTickets, 'tickets');
+  }
+  var validRate = function (v) { var n = Number(v); return v !== '' && isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 10) / 10 : null; };
+  function saveCommission(c) { KSN.store.set('ksn-commission', c); }
+  $('#pcRange').onchange = renderPercent;
+  $('#pcRateForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var r = validRate($('#pcRate').value.trim());
+    if (r === null) { $('#pcErr').textContent = 'Enter a % between 0 and 100.'; $('#pcRate').focus(); return; }
+    $('#pcErr').textContent = '';
+    var c = KSN.commissionSettings(); c.rate = r; saveCommission(c);
+    KSN.toast('Default commission set to ' + r + '%. It applies to new ticket sales.');
+    $('#pcRate').blur(); renderPercent();
+  });
+  $('#pcOrgRows').addEventListener('change', function (ev) {
+    var inp = ev.target.closest('.pc-org'); if (!inp) return;
+    var c = KSN.commissionSettings(), id = inp.getAttribute('data-acc'), v = inp.value.trim();
+    var a = accounts().filter(function (x) { return x.id === id; })[0], who = a ? (a.name || handleFor(a)) : 'this organizer';
+    if (v === '') { delete c.per[id]; saveCommission(c); KSN.toast(who + ' now uses the default commission (' + c.rate + '%).'); renderPercent(); return; }
+    var r = validRate(v);
+    if (r === null) { KSN.toast('Enter a % between 0 and 100.'); inp.value = c.per[id] === undefined ? '' : c.per[id]; return; }
+    c.per[id] = r; saveCommission(c);
+    KSN.toast('Commission for ' + who + ' set to ' + r + '%.'); renderPercent();
+  });
+
   /* ================= organizers ================= */
   /* one row per organizer: every registered account + organizer names on events without an account (e.g. KSN's own) */
   var orgList = [];
@@ -457,13 +582,14 @@
       return byName[n] || map['name:' + n] || (map['name:' + n] = blank(e.organizer));
     }
     // KSN's own events (My Events) are not an organizer's
-    events().filter(function (e) { return !KSN.isOwnerEvent(e); }).forEach(function (e) { var r = rowFor(e); r.events.push(e); var s = stats(e.id); r.tickets += s.tickets; r.revenue += s.revenue; });
+    events().filter(function (e) { return !KSN.isOwnerEvent(e); }).forEach(function (e) { var r = rowFor(e); r.net = (r.net || 0) + earnings(e).net; r.cut = (r.cut || 0) + earnings(e).cut; r.events.push(e); var s = stats(e.id); r.tickets += s.tickets; r.revenue += s.revenue; });
     return Object.keys(map).map(function (k) {
       var o = map[k];
       o.handle = o.account ? handleFor(o.account) : KSN.slug(o.name).replace(/-/g, '');
       o.payouts = payouts().filter(function (p) { return o.account ? KSN.ownsPayout(o.account, p) : (!p.ownerId && p.owner === o.handle); });
       o.paidOut = o.payouts.filter(function (p) { return p.status !== 'rejected'; }).reduce(function (s, p) { return s + p.amount; }, 0);
-      o.owed = Math.max(0, o.revenue - o.paidOut);
+      o.net = o.net || 0; o.cut = o.cut || 0;
+      o.owed = Math.max(0, o.net - o.paidOut);   // what they earned after KSN's commission, minus cash-outs
       o.issues = o.account ? (audit.byAccount[o.account.id] || []).slice() : [];
       if (!o.account && o.events.some(function (e) { return e.ownerId; })) o.issues.push('The account that created these events was deleted. Delete or keep the events in All events.');
       return o;
@@ -517,6 +643,7 @@
         '<div><small>Events</small><b>' + num(o.events.length) + '</b></div>' +
         '<div><small>Tickets sold</small><b>' + num(tickets) + '</b></div>' +
         '<div><small>Revenue</small><b>' + KSN.money(o.revenue) + '</b></div>' +
+        '<div><small>KSN commission</small><b>' + KSN.money(o.cut) + '</b></div>' +
         '<div><small>Paid out</small><b>' + KSN.money(o.paidOut) + '</b></div>' +
         '<div><small>Owed</small><b class="own-red">' + KSN.money(o.owed) + '</b></div>' +
       '</div>' +
@@ -558,7 +685,7 @@
   });
   $('#dlgClose').onclick = function () { var d = $('#orgDlg'); if (d.close) d.close(); else d.removeAttribute('open'); };
   $('#orgDlg').addEventListener('click', function (ev) { if (ev.target === this) $('#dlgClose').onclick(); });   // click outside closes
-  var RENDER = { overview: renderOverview, events: renderEvents, mine: renderMine, organizers: renderOrganizers, sales: renderOrders };
+  var RENDER = { overview: renderOverview, events: renderEvents, mine: renderMine, percent: renderPercent, organizers: renderOrganizers, sales: renderOrders };
   $('#myTick').innerHTML = KSN.tickHTML(KSN.OWNER_ORG, 15);
 
   function openApp() {

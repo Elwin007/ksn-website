@@ -595,6 +595,31 @@
   };
   KSN.myEvents = function (me) { return KSN.allEvents().filter(function (e) { return KSN.ownsEvent(me, e); }); };
   KSN.myEventIds = function (me) { return KSN.myEvents(me).map(function (e) { return e.id; }); };
+  /* ---------- KSN commission (owner dashboard → Percentages) ----------
+     "ksn-commission" = { rate: default % KSN keeps from organizers' ticket sales, per: { accountId: % } }.
+     Each order saves the % at the time of sale (order.commission), so changing the % later only affects new sales.
+     KSN's own events (@ksn) pay no commission: all of their sales are KSN's. */
+  KSN.commissionSettings = function () {
+    var c = KSN.store.get('ksn-commission', null) || {};
+    return { rate: Number(c.rate) || 0, per: c.per || {} };
+  };
+  KSN.commissionRate = function (ownerId) {
+    if (ownerId === KSN.OWNER_ORG.id) return 0;
+    var c = KSN.commissionSettings(), r = c.per[ownerId];
+    return r === undefined || r === null || r === '' ? c.rate : Number(r) || 0;
+  };
+  KSN.orderSubtotal = function (o) {   // the ticket money (without the service fee)
+    if (o && o.items && o.items.length) return o.items.reduce(function (s, it) { return s + (Number(it.price) || 0) * (Number(it.n) || 0); }, 0);
+    return Math.max(0, (o && o.total || 0) - (o && o.fee || 0));
+  };
+  /* { rate, gross, cut, net }: what KSN keeps (cut) and what the organizer earns (net) from one order */
+  KSN.orderSplit = function (o, e) {
+    e = e || KSN.allEvents().filter(function (x) { return x.id === o.eventId; })[0];
+    var gross = KSN.orderSubtotal(o);
+    var rate = KSN.isOwnerEvent(e) ? 0 : (o.commission !== undefined && o.commission !== null ? Number(o.commission) : KSN.commissionRate(e && e.ownerId));
+    var cut = Math.round(gross * rate / 100);
+    return { rate: rate, gross: gross, cut: cut, net: gross - cut };
+  };
   KSN.ownsPayout = function (me, p) { return !!me && (p.ownerId ? p.ownerId === me.id : p.owner === KSN.handleOf(me)); };
   KSN.myPayouts = function (me) { return KSN.store.get('ksn-payouts', []).filter(function (p) { return KSN.ownsPayout(me, p); }); };
   /* per-account storage key, e.g. notification read state */
