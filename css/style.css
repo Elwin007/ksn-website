@@ -697,7 +697,8 @@ select.in { appearance: none; background-image: url("data:image/svg+xml,%3Csvg x
 .lg-field.pw { padding-right: 6px; }
 .lg-field input { font: inherit; font-size: 15px; color: var(--white); background: transparent; border: none; outline: none; flex: 1; min-width: 0; padding: 0; }
 .lg-field input::placeholder { color: #8A8A8A; }
-.eye { width: 36px; height: 36px; border: none; background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.eye { width: 36px; height: 36px; flex: none; border: none; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.eye:hover, .eye[aria-pressed="true"] { color: var(--white); }
 .forgot { align-self: flex-end; font-size: 14px; text-decoration: none; font-weight: 500; }
 .lg .btn-submit { min-height: 46px; border-radius: 8px; font-size: 15px; }
 .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
