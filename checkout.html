@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KSN EVENTS</title>
+<title>Checkout · KSN EVENTS</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -140,6 +140,7 @@
   $('#back').href = 'event.html?id=' + encodeURIComponent(e.id);
   if (e.poster) $('#thumb').style.backgroundImage = 'url("' + e.poster + '")';
   $('#sTitle').textContent = e.title;
+  KSN.setTitle('Checkout: ' + e.title);
   $('#sWhen').textContent = dp.short + ' · ' + KSN.time(e.start);
   $('#sVenue').textContent = e.venue;
   $('#lines').innerHTML = items.map(function (i) {

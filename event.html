@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KSN EVENTS</title>
+<title>Event · KSN EVENTS</title>
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
@@ -31,6 +31,7 @@
   var $ = KSN.$, esc = KSN.esc, root = $('#root');
   var e = KSN.findEvent(KSN.param('id')) || KSN.upcoming()[0];
   if (e && KSN.isHidden(e.id)) e = null;   // hidden by the site owner
+  if (e) KSN.setTitle(e.title);
   if (!e) {
     root.innerHTML = '<div class="empty">This event could not be found. <a href="index.html#events">Browse upcoming events</a></div>';
     return;

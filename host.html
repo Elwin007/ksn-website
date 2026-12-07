@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KSN EVENTS</title>
+<title>Organizer · KSN EVENTS</title>
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
@@ -39,6 +39,7 @@
       return;
     }
     var name = (acc && acc.name) || handle;
+    KSN.setTitle(name);
     var upcoming = evs.filter(function (e) { return !KSN.hasEnded(e); }).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
     var past = evs.filter(function (e) { return KSN.hasEnded(e); }).sort(function (a, b) { return (b.date + b.start).localeCompare(a.date + a.start); });
     var initials = name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();

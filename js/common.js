@@ -700,6 +700,12 @@
     }
   };
 
+  /* browser tab title: "<page name> · KSN EVENTS" (home page: just "KSN EVENTS") */
+  KSN.setTitle = function (name) {
+    name = String(name || '').replace(/\s+/g, ' ').trim();
+    document.title = name ? name + ' · KSN EVENTS' : 'KSN EVENTS';
+  };
+
   /* ---------- event flyer: crop tool + original copy (Create event page and the Edit event window) ---------- */
   /* the uploaded photo, not cropped: longest side at most 1600 px so it fits in browser storage */
   KSN.originalCopy = function (img) {

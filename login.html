@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KSN EVENTS</title>
+<title>Log in · KSN EVENTS</title>
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
@@ -70,6 +70,7 @@
   var $ = KSN.$, mode = location.hash === '#signup' ? 'signup' : 'login';
   function setMode(m) {
     mode = m;
+    KSN.setTitle(m === 'signup' ? 'Sign up' : 'Log in');
     $('#login').style.display = m === 'login' ? 'contents' : 'none';
     $('#signup').style.display = m === 'signup' ? 'contents' : 'none';
     $('.lg').classList.toggle('lg-wide', m === 'signup');
