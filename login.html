@@ -174,12 +174,18 @@
      • Gmail that already has a KSN account → logged in.
      • New Gmail → the sign-up form opens with name and email filled in; they choose a username and add a phone number. */
   var gUser = null;
-  function loadGoogle(cb) {
+  var gWait = null;   // callbacks waiting while Google's script loads
+  function loadGoogle(cb, quiet) {
     if (window.google && google.accounts && google.accounts.oauth2) return cb();
+    if (gWait) { gWait.push(cb); return; }
+    gWait = [cb];
     var s = document.createElement('script');
     s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-    s.onload = cb;
-    s.onerror = function () { googleBusy(false); KSN.toast('Could not reach Google. Check your internet connection and try again.'); };
+    s.onload = function () { var w = gWait; gWait = null; w.forEach(function (f) { f(); }); };
+    s.onerror = function () {
+      gWait = null; s.remove(); googleBusy(false);
+      if (!quiet) KSN.toast('Could not reach Google. Check your internet connection and try again.');
+    };
     document.head.appendChild(s);
   }
   function googleBusy(on) { var b = $('#google'); b.disabled = on; b.setAttribute('aria-busy', on); }
@@ -204,27 +210,39 @@
     $('#gNote').textContent = 'Signed in with Google as ' + email + '. Choose a username and add your phone number to finish.';
     $('#sBrand').focus();
   }
-  $('#google').onclick = function () {
-    var id = (window.SITE && SITE.googleClientId) || '';
-    if (!id) { KSN.toast('Google sign-in is not set up yet. Add your Google Client ID in js/data.js.'); return; }
-    googleBusy(true);
-    loadGoogle(function () {
-      try {
-        google.accounts.oauth2.initTokenClient({
-          client_id: id,
-          scope: 'openid email profile',
-          prompt: 'select_account',
-          callback: function (res) {
-            if (!res || res.error || !res.access_token) { googleBusy(false); if (res && res.error !== 'access_denied') KSN.toast('Google sign-in was cancelled.'); return; }
-            fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + res.access_token } })
-              .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-              .then(function (u) { googleBusy(false); withGoogleUser(u); })
-              .catch(function () { googleBusy(false); KSN.toast('Could not read your Google account. Please try again.'); });
-          },
-          error_callback: function () { googleBusy(false); }   // popup closed or blocked
-        }).requestAccessToken();
-      } catch (e) { googleBusy(false); KSN.toast('Google sign-in could not start. Check the Client ID in js/data.js.'); }
+  var gClientId = (window.SITE && SITE.googleClientId) || '', gClient = null;
+  function makeClient() {
+    if (gClient) return gClient;
+    gClient = google.accounts.oauth2.initTokenClient({
+      client_id: gClientId,
+      scope: 'openid email profile',
+      prompt: 'select_account',
+      callback: function (res) {
+        if (!res || res.error || !res.access_token) { googleBusy(false); if (res && res.error !== 'access_denied') KSN.toast('Google sign-in was cancelled.'); return; }
+        fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + res.access_token } })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (u) { googleBusy(false); withGoogleUser(u); })
+          .catch(function () { googleBusy(false); KSN.toast('Could not read your Google account. Please try again.'); });
+      },
+      error_callback: function (err) {   // popup closed or blocked
+        googleBusy(false);
+        if (err && err.type === 'popup_failed_to_open') KSN.toast('Your browser blocked the Google window. Allow pop-ups for ksn.events and try again.');
+      }
     });
+    return gClient;
+  }
+  function startGoogle() {
+    try { makeClient().requestAccessToken(); }
+    catch (e) { googleBusy(false); KSN.toast('Google sign-in could not start. Check the Client ID in js/data.js.'); }
+  }
+  // load Google's script as soon as the page opens, so the click opens the Google window straight away
+  // (phones and Safari block a window that opens after a delay)
+  if (gClientId) loadGoogle(function () { try { makeClient(); } catch (e) {} }, true);
+  $('#google').onclick = function () {
+    if (!gClientId) { KSN.toast('Google sign-in is not set up yet. Add your Google Client ID in js/data.js.'); return; }
+    googleBusy(true);
+    if (window.google && google.accounts && google.accounts.oauth2) startGoogle();   // ready: open now, inside the click
+    else loadGoogle(startGoogle);                                                     // still loading (slow connection)
   };
 })();
 </script>
