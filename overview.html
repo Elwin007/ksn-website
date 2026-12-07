@@ -60,7 +60,7 @@
         </div>
 
         <!-- every sale, grouped under each of your events (same dates as the cards above) -->
-        <div class="ad-groups ov-sales" id="bySales" aria-label="Sales by event"></div>
+        <div class="own-groups ov-sales" id="bySales" aria-label="Sales by event"></div>
       </div>
     </main>
   </div>
@@ -113,13 +113,13 @@
     });
     var when = function (iso) { var d = new Date(iso); return d.getDate() + ' ' + KSN.dateParts({ date: iso.slice(0, 10) }).mon + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
     $('#bySales').innerHTML = groups.length ? groups.map(function (g) {
-      return '<div class="ad-card ad-group"><div class="ad-group-h"><h2>' + esc(g.title) + '</h2></div><ol class="ad-sales">' +
+      return '<div class="own-card own-group"><div class="own-group-h"><h2>' + esc(g.title) + '</h2></div><ol class="own-sales">' +
         g.list.map(function (o, i) {
-          return '<li><span class="ad-n">' + (i + 1) + '</span><span class="ad-who">' + esc(o.name) +
+          return '<li><span class="own-n">' + (i + 1) + '</span><span class="own-who">' + esc(o.name) +
             '<small>' + o.tickets + (o.tickets === 1 ? ' ticket' : ' tickets') + ' · ' + (METHOD[o.method] || esc(o.method || '')) + ' · ' + when(o.at) + '</small></span>' +
             '<b>' + (o.total > 0 ? KSN.money(o.total) : 'Free') + '</b></li>';
         }).join('') + '</ol></div>';
-    }).join('') : '<div class="ad-card"><p class="ad-empty">No sales in these dates yet.</p></div>';
+    }).join('') : '<div class="own-card"><p class="own-empty">No sales in these dates yet.</p></div>';
   }
 
   $$('[data-soon]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); KSN.toast(a.textContent.trim() + ' is coming soon.'); }; });
