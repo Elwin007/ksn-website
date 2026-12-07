@@ -447,12 +447,14 @@
     $('#orgEmpty').hidden = list.length > 0;
     $('#orgRows').innerHTML = list.map(function (o, i) {
       return '<tr><td class="num">' + (i + 1) + '</td>' +
-        '<td><div class="ev-name"><span class="own-av' + avatarHTML(o) + '</span><span><b>' + esc(o.name) + '</b><small>@' + esc(o.handle) + (o.account && (o.account.email || o.account.phone) ? ' · ' + esc(o.account.email || o.account.phone) : '') + '</small></span></div></td>' +
+        '<td><div class="ev-name"><span class="own-av' + avatarHTML(o) + '</span><span><b>' + esc(o.name) + KSN.tickHTML(o.account, 16) + '</b><small>@' + esc(o.handle) + (o.account && (o.account.email || o.account.phone) ? ' · ' + esc(o.account.email || o.account.phone) : '') + '</small></span></div></td>' +
         '<td class="ev-type">' + (o.account ? '<span class="own-st own-st-live">Registered</span>' : '<span class="own-st own-st-ended">No account</span>') + (o.issues.length ? '<span class="own-warn" title="' + esc(o.issues.join(' ')) + '">&#9888; ' + o.issues.length + (o.issues.length === 1 ? ' issue' : ' issues') + '</span>' : '') + '</td>' +
         '<td data-l="Events">' + num(o.events.length) + '</td>' +
         '<td class="nowrap" data-l="Revenue">' + KSN.money(o.revenue) + '</td>' +
         '<td class="nowrap" data-l="Owed"><b>' + KSN.money(o.owed) + '</b></td>' +
-        '<td class="ev-acts"><div class="row-acts"><button type="button" class="btn btn-ghost own-act" data-info="' + orgList.indexOf(o) + '">View info</button>' +
+        '<td class="ev-acts"><div class="row-acts">' +
+          (o.account ? '<button type="button" class="btn btn-ghost own-act own-verify' + (KSN.isVerified(o.account) ? ' is-on' : '') + '" data-verify="' + esc(o.account.id) + '" aria-pressed="' + KSN.isVerified(o.account) + '">' + (KSN.isVerified(o.account) ? KSN.tickHTML(o.account, 15) + 'Verified' : 'Verify') + '</button>' : '') +
+          '<button type="button" class="btn btn-ghost own-act" data-info="' + orgList.indexOf(o) + '">View info</button>' +
           (o.account ? '<button type="button" class="act del" data-delorg="' + esc(o.account.id) + '" title="Delete account" aria-label="Delete ' + esc(o.name) + '\'s account">' + BIN + '</button>' : '') +
         '</div></td></tr>';
     }).join('');
@@ -464,7 +466,7 @@
     var o = orgList[+idx]; if (!o) return;
     var a = o.account || {};
     var av = $('#dlgAv'); av.className = 'own-av own-av-lg'; av.style.backgroundImage = a.avatar ? 'url("' + a.avatar + '")' : ''; av.textContent = a.avatar ? '' : initials(o.name);
-    $('#dlgName').textContent = o.name;
+    $('#dlgName').innerHTML = esc(o.name) + KSN.tickHTML(a, 20);
     $('#dlgHandle').textContent = '@' + o.handle + (o.account ? '' : ' · no account');
     var field = function (label, val) { return '<div><dt>' + label + '</dt><dd>' + (val ? esc(val) : '<span class="own-muted">—</span>') + '</dd></div>'; };
     var tickets = o.tickets, evRows = o.events.slice().sort(function (x, y) { return (y.date + y.start).localeCompare(x.date + x.start); });
@@ -473,6 +475,7 @@
       '<h3>Account</h3><dl class="own-dl">' +
         field('Full name', a.name) + field('Username', '@' + o.handle) + field('Email', a.email) + field('Phone', a.phone) +
         field('Joined', a.joined ? fmtDate(a.joined) : '') + field('Status', o.account ? 'Registered organizer' : 'Listed on events only (no account)') +
+        (o.account ? field('Verified', KSN.isVerified(a) ? 'Yes, since ' + fmtDate(a.verified) : 'No') : '') +
       '</dl>' +
       (a.bio ? '<h3>About</h3><p class="own-bio">' + esc(a.bio) + '</p>' : '') +
       '<h3>Sales</h3><div class="own-mini">' +
@@ -495,6 +498,15 @@
   }
   $('#orgRows').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-info]'); if (b) { showOrganizer(b.getAttribute('data-info')); return; }
+    var v = ev.target.closest('[data-verify]');
+    if (v) {
+      var vid = v.getAttribute('data-verify'), va = accounts().filter(function (a) { return a.id === vid; })[0]; if (!va) return;
+      var vname = va.name || va.brand || handleFor(va), on = !KSN.isVerified(va);
+      var apply = function () { KSN.setVerified(vid, on); KSN.toast(on ? vname + ' is now verified.' : 'Blue tick removed from ' + vname + '.'); renderOrganizers(); };
+      if (on) { apply(); return; }
+      KSN.confirmBox('Remove the blue tick?', vname + ' (@' + handleFor(va) + ') will no longer show as a verified organizer.').then(function (yes) { if (yes) apply(); });
+      return;
+    }
     var d = ev.target.closest('[data-delorg]'); if (!d) return;
     var acc = accounts().filter(function (a) { return a.id === d.getAttribute('data-delorg'); })[0]; if (!acc) return;
     var name = acc.brand || acc.name || handleFor(acc);

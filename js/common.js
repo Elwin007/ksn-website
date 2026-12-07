@@ -46,13 +46,41 @@
     h = String(h || '').replace(/^@/, '').toLowerCase();
     return KSN.accounts().filter(function (a) { return KSN.handleOf(a).toLowerCase() === h; })[0] || null;
   };
-  KSN.saveAccount = function (acc) {
+  KSN.saveAccount = function (acc, ownerSetsVerified) {
     if (!acc) return;
     if (!acc.id) acc.id = KSN.newId();
     var list = KSN.accounts(), i = -1;
     list.forEach(function (a, n) { if (a.id === acc.id) i = n; });
+    // the blue tick is given only by the KSN owner (owner dashboard): an organizer saving their own profile keeps whatever is stored
+    if (!ownerSetsVerified) {
+      acc = Object.assign({}, acc);
+      if (i >= 0 && list[i].verified) acc.verified = list[i].verified; else delete acc.verified;
+    }
     if (i >= 0) list[i] = acc; else list.push(acc);
     if (!rawSet('ksn-accounts', list)) { var slim = Object.assign({}, acc, { avatar: '', cover: '' }); if (i >= 0) list[i] = slim; else list[list.length - 1] = slim; rawSet('ksn-accounts', list); }
+  };
+  /* ---------- verified organizers (blue tick) ----------
+     The owner verifies an organizer in admin.html; the tick then shows next to their name on the event page,
+     their public profile and their dashboard. acc.verified = date it was given. */
+  KSN.isVerified = function (acc) { return !!(acc && acc.verified); };
+  KSN.setVerified = function (id, on) {
+    var acc = KSN.accounts().filter(function (a) { return a.id === id; })[0];
+    if (!acc) return false;
+    acc = Object.assign({}, acc);
+    if (on) acc.verified = new Date().toISOString(); else delete acc.verified;
+    KSN.saveAccount(acc, true);
+    var me = KSN.store.get('ksn-organizer', null);   // keep the signed-in copy in step
+    if (me && me.id === id) { if (on) me.verified = acc.verified; else delete me.verified; rawSet('ksn-organizer', me); }
+    KSN.changed && KSN.changed();
+    return true;
+  };
+  KSN.tickHTML = function (acc, size) {
+    if (!KSN.isVerified(acc)) return '';
+    var s = size || 18;
+    return '<span class="v-tick" title="Verified organizer" role="img" aria-label="Verified organizer">' +
+      '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path fill="#1D9BF0" d="M22.5 12c0-1.6-.9-3-2.2-3.7.5-1.4.2-3-.9-4.1-1.1-1.1-2.7-1.4-4.1-.9C14.6 2 13.3 1.2 12 1.2S9.4 2 8.7 3.3c-1.4-.5-3-.2-4.1.9-1.1 1.1-1.4 2.7-.9 4.1C2.4 9 1.5 10.4 1.5 12s.9 3 2.2 3.7c-.5 1.4-.2 3 .9 4.1 1.1 1.1 2.7 1.4 4.1.9.7 1.3 2 2.1 3.3 2.1s2.6-.8 3.3-2.1c1.4.5 3 .2 4.1-.9 1.1-1.1 1.4-2.7.9-4.1 1.3-.7 2.2-2.1 2.2-3.7z"/>' +
+      '<path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.8 12.3l2.8 2.8 5.6-6"/></svg></span>';
   };
   KSN.removeAccount = function (id) { rawSet('ksn-accounts', KSN.accounts().filter(function (a) { return a.id !== id; })); };
 
@@ -510,7 +538,7 @@
         '<svg class="prof-caret" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 8h14l-7 9z"/></svg>' +
       '</button>' +
       '<div class="prof-menu" id="prof-menu" role="menu" hidden>' +
-        '<div class="prof-id"><span class="prof-mail"><span>' + KSN.esc(handle) + '</span></span></div>' +   // username only (no email)
+        '<div class="prof-id"><span class="prof-mail"><span>' + KSN.esc(handle) + '</span>' + KSN.tickHTML(me, 15) + '</span></div>' +   // username only (no email)
         '<a href="profile.html" role="menuitem">' + pIcon('user') + 'Profile</a>' +
         '<a href="settings.html" role="menuitem">' + pIcon('gear') + 'Settings</a>' +
         '<hr>' +

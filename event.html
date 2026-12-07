@@ -103,7 +103,7 @@
       // organizer: photo + name open their public profile (all the events they host)
       '<section class="panel organizer"><a class="org-link" href="' + KSN.hostUrl(e.organizer) + '" aria-label="See all events by ' + esc(orgName) + '">' +
         '<span class="avatar"' + (orgAcc && orgAcc.avatar ? ' style="background:url(\'' + esc(orgAcc.avatar) + '\') center / cover"' : '') + '>' + (orgAcc && orgAcc.avatar ? '' : esc(initials)) + '</span>' +
-        '<div class="who"><small>Organized by</small><b>' + esc(orgName) + '</b><span class="org-more">See all their events ›</span></div></a></section>' +
+        '<div class="who"><small>Organized by</small><b>' + esc(orgName) + KSN.tickHTML(orgAcc, 17) + '</b><span class="org-more">See all their events ›</span></div></a></section>' +
     '</div>';
 
   // share: the phone's share sheet where available, otherwise copy the link

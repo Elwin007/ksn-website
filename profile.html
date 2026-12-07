@@ -84,6 +84,8 @@
               </form>
             </div>
           </div>
+          <!-- blue tick: given by the KSN owner after the organizer contacts KSN Events -->
+          <div class="pf-verify" id="verifyBox"></div>
           <div class="pf-about">
             <div class="pf-about-h"><h3 id="bioH">About your organization</h3>
               <button type="button" class="sq-btn" id="editBio" aria-label="Edit about your organization" title="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>
@@ -124,6 +126,26 @@
     return true;
   };
 
+  /* ---------- blue tick: verified by the KSN owner; organizers ask for it by contacting KSN Events ---------- */
+  function renderVerify() {
+    var box = $('#verifyBox'), c = SITE.contact || {};
+    if (KSN.isVerified(me)) {
+      box.className = 'pf-verify is-on';
+      box.innerHTML = KSN.tickHTML(me, 22) + '<div><b>Verified organizer</b><span>Your blue tick shows next to your name on your events and your public page.</span></div>';
+      return;
+    }
+    var msg = 'Hello KSN Events, I would like to verify my organizer account.\nUsername: @' + handleOf() + '\nName: ' + (me.name || '') + '\nPhone: ' + (me.phone || '');
+    var wa = c.whatsapp ? 'https://wa.me/' + String(c.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg) : '';
+    var mail = c.email ? 'mailto:' + c.email + '?subject=' + encodeURIComponent('Organizer verification: @' + handleOf()) + '&body=' + encodeURIComponent(msg) : '';
+    box.className = 'pf-verify';
+    box.innerHTML = '<span class="pf-verify-ico" aria-hidden="true">' + KSN.tickHTML({ verified: 1 }, 22) + '</span>' +
+      '<div><b>Get the blue tick</b><span>Contact KSN Events to verify your organization. Once KSN confirms who you are, the blue tick appears next to your name.</span>' +
+      '<div class="pf-verify-btns">' +
+        (wa ? '<a class="btn btn-red btn-md" href="' + KSN.esc(wa) + '" target="_blank" rel="noopener">WhatsApp KSN</a>' : '') +
+        (mail ? '<a class="btn btn-ghost btn-md" href="' + KSN.esc(mail) + '">Email KSN</a>' : '') +
+      '</div></div>';
+  }
+
   /* ---------- render ---------- */
   function renderAccount() {
     var h = '@' + handleOf();
@@ -135,7 +157,8 @@
     $('#avatar').classList.toggle('has-img', !!me.avatar);
     $('#avatarInit').textContent = me.avatar ? '' : initials();
     $('#vHandle').textContent = h;
-    $('#vName').textContent = me.name || '—';
+    $('#vName').innerHTML = KSN.esc(me.name || '—') + KSN.tickHTML(me, 16);
+    renderVerify();
     $('#vEmail').textContent = me.email || '—';
     $('#vPhone').textContent = me.phone || '—';
     $('#vLink').textContent = SITE.domain + '/' + handleOf();

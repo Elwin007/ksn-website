@@ -59,7 +59,7 @@
           (acc && acc.avatar
             ? '<button type="button" class="hp-av hp-zoomable" data-view="avatar" aria-label="See the profile photo full size" style="background-image:url(\'' + esc(acc.avatar) + '\')"></button>'
             : '<span class="hp-av">' + esc(initials) + '</span>') +
-          '<div class="hp-names"><h1>' + esc(name) + '</h1><span>@' + esc(handle) + '</span></div>' +
+          '<div class="hp-names"><h1>' + esc(name) + KSN.tickHTML(acc, 24) + '</h1><span>@' + esc(handle) + '</span></div>' +
           '<div class="hp-acts"><button type="button" class="hp-share" aria-label="Share this organizer">' + SHARE + '</button></div>' +
         '</div>' +
         (acc && acc.bio ? '<p class="hp-bio">' + esc(acc.bio) + '</p>' : '') +
