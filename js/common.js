@@ -495,12 +495,14 @@
       ? '<img class="ec-img" src="' + KSN.esc(e.poster) + '" alt="" loading="lazy">'
       : '<span class="ec-fallback" style="background-color:' + KSN.esc(e.color || '#1A1A1A') + '"><span>' + KSN.esc(e.title) + '</span></span>';
     var tag = href ? 'a' : 'div';
+    var orgAcc = KSN.findByHandle(e.organizer), orgName = (orgAcc && orgAcc.name) || e.organizer || '';
     return '<' + tag + ' class="ec"' + (href ? ' href="' + KSN.esc(href) + '"' : '') + ' aria-label="' + KSN.esc(e.title + ', ' + wd + ' ' + dp.day + ' ' + dp.mon + ', ' + e.venue) + '">' +
       '<div class="ec-media">' + art +
         '<span class="ec-date"><small>' + wd + '</small><b>' + dp.day + '</b><small>' + dp.mon + '</small></span>' +
         '<span class="ec-cat">' + KSN.esc(e.cat) + '</span>' +
       '</div>' +
       '<div class="ec-body">' +
+        (orgName ? '<p class="ec-org"><span>' + KSN.esc(orgName) + '</span>' + KSN.tickHTML(orgAcc, 15) + '</p>' : '') +
         '<h3 class="ec-title">' + KSN.esc(e.title) + '</h3>' +
         '<p class="ec-line">' + PIN + '<span>' + KSN.esc(e.venue) + '</span></p>' +
         '<p class="ec-line">' + CLOCK + '<span>' + KSN.time(e.start) + '</span></p>' +
