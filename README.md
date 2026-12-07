@@ -19,7 +19,9 @@ Static website built from the KSN Events design (plain HTML, CSS and JavaScript,
 | `organizer.html` | Organizer Create event: flyer upload, name, from/to date and time, location, description, category, ticket options (free switch, price, quantity, type, description, sales end) |
 
 ## Owner (admin) dashboard
-`admin.html` (not linked from the site — bookmark it). The first visit asks you to create the owner password.
+`admin.html` (not linked from the site — bookmark it). It opens only with the one fixed owner password, the same on every device.
+Only a salted PBKDF2 fingerprint of it is in the code (`OWNER` in `admin.html`), never the password itself. After 5 wrong tries
+the sign-in locks for 15 minutes on that device. To change the password, make a new salt + hash and replace `OWNER`.
 Sections: **Overview** (sales, orders, tickets, organizers, live events, sales by event), **All sales** (every ticket sale, newest first, with search),
 **All events** (hide/show any event on the public site, delete organizer-created events) and **Organizers** (every
 registered organizer with search; **View info** opens their account details, bio, sales, events and cash-outs).
