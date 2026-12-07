@@ -1198,6 +1198,16 @@ a.pf-ev:hover b { color: var(--red); }
 /* verified organizer: blue tick next to the name */
 .v-tick { display: inline-flex; vertical-align: -0.15em; margin-left: 6px; flex: none; line-height: 0; }
 .v-tick svg { display: block; }
+/* owner creating a KSN event: who it is published as */
+.own-as { margin: 0 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 14px; color: var(--soft); background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.own-as b { color: var(--white); margin-left: 4px; }
+.own-as span:not(.v-tick) { color: var(--muted); margin-left: 6px; }
+.own-side .own-create { margin-top: 8px; }
+.own-mysum { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 14px; color: var(--soft); }
+.own-mysum b { color: var(--white); }
+.own-new { min-height: 40px; padding: 0 16px; font-size: 14px; white-space: nowrap; }
+.own-empty a { color: var(--white); }
+.own-edit { text-decoration: none; }
 .own-done { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .own-av { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--red) center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
 /* organizer info panel */

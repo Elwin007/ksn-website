@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261207a">
+<link rel="stylesheet" href="css/style.css?v=20261207b">
 </head>
 <body>
 <div class="page">
@@ -47,7 +47,9 @@
       <span class="side-title">Owner dashboard</span>
       <a href="#overview" data-tab="overview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Overview</a>
       <a href="#events" data-tab="events"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>All events</a>
+      <a href="#mine" data-tab="mine"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/></svg>My Events</a>
       <a href="#organizers" data-tab="organizers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Organizers</a>
+      <a href="organizer.html?owner=1" class="side-create own-create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Create event</a>
       <div class="own-side-foot">
         <button type="button" class="own-plain own-logout" id="logout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
       </div>
@@ -77,6 +79,19 @@
         </section>
 
         <!-- EVENTS -->
+        <section data-panel="mine" hidden>
+          <div class="ov-bar"><h1>My Events ( <span id="myCount">0</span> )</h1>
+            <div class="ov-filters">
+              <label class="sr-only" for="myStatus">Status</label>
+              <select class="ov-ctl" id="myStatus"><option value="">All statuses</option><option value="live">Live</option><option value="hidden">Hidden</option><option value="ended">Ended</option></select>
+              <a class="btn btn-red own-new" href="organizer.html?owner=1">+ Create event</a>
+            </div>
+          </div>
+          <p class="own-mysum">Published as <b>KSN Events</b><span id="myTick"></span> <span class="own-muted">@ksn</span> · <span id="mySum"></span></p>
+          <div class="ev-card"><div class="ev-scroll"><table class="ev-table own-table"><thead><tr><th>#</th><th>Event</th><th>Status</th><th>Date</th><th>Tickets</th><th>Revenue</th><th>Actions</th></tr></thead><tbody id="myRows"></tbody></table></div>
+            <p class="own-empty" id="myEmpty" hidden>No events match.</p></div>
+        </section>
+
         <section data-panel="events" hidden>
           <div class="ov-bar"><h1>All events ( <span id="evCount">0</span> )</h1>
             <div class="ov-filters">
@@ -129,8 +144,8 @@
   </div>
 </div>
 
-<script src="js/data.js?v=20261207a"></script>
-<script src="js/common.js?v=20261207a"></script>
+<script src="js/data.js?v=20261207b"></script>
+<script src="js/common.js?v=20261207b"></script>
 <script>
 (function () {
   var $ = KSN.$, $$ = KSN.$$, esc = KSN.esc;
@@ -286,7 +301,7 @@
   var badge = function (s) { return '<span class="own-st own-st-' + s + '">' + STATUS[s] + '</span>'; };
 
   /* ================= tabs ================= */
-  var TABS = ['overview', 'events', 'organizers', 'sales'];
+  var TABS = ['overview', 'events', 'mine', 'organizers', 'sales'];
   function show(tab) {
     if (TABS.indexOf(tab) < 0) tab = 'overview';
     $$('[data-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== tab; });
@@ -360,40 +375,57 @@
   /* ================= events ================= */
   var HIDE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.5 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M3 3l18 18"/></svg>';
   var BIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-  function renderEvents() {
-    var q = $('#evSearch').value.trim().toLowerCase(), st = $('#evStatus').value;
+  var PEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
+  function evRowsHTML(list) {
     var mine = KSN.store.get('ksn-my-events', []).map(function (e) { return e.id; });
-    var list = events().filter(function (e) {
-      return (!st || eventStatus(e) === st) && (!q || (e.title + ' ' + e.organizer + ' ' + e.venue + ' ' + e.cat).toLowerCase().indexOf(q) >= 0);
-    }).sort(function (a, b) { return (b.date + b.start).localeCompare(a.date + a.start); });
-    $('#evCount').textContent = list.length;
-    $('#evEmpty').hidden = list.length > 0;
-    $('#evEmpty').textContent = events().length ? 'No events match.' : 'No events yet. Events appear here when organizers create them.';
-    $('#evRows').innerHTML = list.map(function (e, i) {
+    return list.map(function (e, i) {
       var s = stats(e.id), status = eventStatus(e), hidden = status === 'hidden';
       var thumb = e.poster ? 'background-image:url(\'' + esc(e.poster) + '\')' : 'background-color:' + esc(e.color || '#1A1A1A');
       return '<tr><td class="num">' + (i + 1) + '</td>' +
-        '<td><div class="ev-name"><span class="ev-thumb' + (status === 'ended' ? ' is-past' : '') + '" style="' + thumb + '"></span><span><b>' + esc(e.title) + '</b><small>' + esc(e.organizer) + ' · ' + esc(e.cat) + ' · ' + esc(e.venue) + '</small></span></div></td>' +
+        '<td><div class="ev-name"><span class="ev-thumb' + (status === 'ended' ? ' is-past' : '') + '" style="' + thumb + '"></span><span><b>' + esc(e.title) + '</b><small>' + (KSN.isOwnerEvent(e) ? 'KSN Events' + KSN.tickHTML(KSN.OWNER_ORG, 13) : esc(e.organizer)) + ' · ' + esc(e.cat) + ' · ' + esc(e.venue) + '</small></span></div></td>' +
         '<td class="ev-type">' + badge(status) + '</td>' +
         '<td class="nowrap" data-l="Date">' + KSN.dateParts(e).ticket + '</td>' +
         '<td data-l="Tickets">' + num(s.tickets) + '</td>' +
         '<td class="nowrap" data-l="Revenue">' + KSN.money(s.revenue) + '</td>' +
         '<td class="ev-acts"><div class="row-acts">' +
-          '<button type="button" class="act own-toggle" data-hide="' + esc(e.id) + '">' + (hidden ? 'Show' : HIDE + '<span class="sr-only">Hide</span>') + '</button>' +
+          (KSN.isOwnerEvent(e) && status !== 'ended' ? '<a class="act own-edit" href="organizer.html?owner=1&amp;edit=' + encodeURIComponent(e.id) + '" title="Edit" aria-label="Edit ' + esc(e.title) + '">' + PEN + '</a>' : '') +
+          '<button type="button" class="act own-toggle" data-hide="' + esc(e.id) + '" title="' + (hidden ? 'Show on the public site' : 'Hide from the public site') + '">' + (hidden ? 'Show' : HIDE + '<span class="sr-only">Hide</span>') + '</button>' +
           (mine.indexOf(e.id) >= 0 ? '<button type="button" class="act del" data-del="' + esc(e.id) + '" title="Delete" aria-label="Delete ' + esc(e.title) + '">' + BIN + '</button>' : '') +
         '</div></td></tr>';
     }).join('');
-    $$('#evRows .own-toggle').forEach(function (b) { var hid = b.textContent === 'Show'; b.title = hid ? 'Show on the public site' : 'Hide from the public site'; });
   }
-  $('#evSearch').oninput = renderEvents; $('#evStatus').onchange = renderEvents;
-  $('#evRows').addEventListener('click', function (ev) {
+  var byDate = function (a, b) { return (b.date + b.start).localeCompare(a.date + a.start); };
+  function renderEvents() {
+    var q = $('#evSearch').value.trim().toLowerCase(), st = $('#evStatus').value;
+    var list = events().filter(function (e) {
+      return (!st || eventStatus(e) === st) && (!q || (e.title + ' ' + e.organizer + ' ' + e.venue + ' ' + e.cat).toLowerCase().indexOf(q) >= 0);
+    }).sort(byDate);
+    $('#evCount').textContent = list.length;
+    $('#evEmpty').hidden = list.length > 0;
+    $('#evEmpty').textContent = events().length ? 'No events match.' : 'No events yet. Events appear here when organizers create them.';
+    $('#evRows').innerHTML = evRowsHTML(list);
+  }
+  /* My Events: only the events the owner created as KSN Events (@ksn) */
+  function renderMine() {
+    var all = events().filter(KSN.isOwnerEvent), st = $('#myStatus').value;
+    var list = all.filter(function (e) { return !st || eventStatus(e) === st; }).sort(byDate);
+    $('#myCount').textContent = list.length;
+    $('#myEmpty').hidden = list.length > 0;
+    $('#myEmpty').innerHTML = all.length ? 'No events match.' : 'You have not created any events yet. <a href="organizer.html?owner=1">Create your first event</a>';
+    $('#myRows').innerHTML = evRowsHTML(list);
+    var sum = all.reduce(function (t, e) { var s = stats(e.id); t.tickets += s.tickets; t.revenue += s.revenue; return t; }, { tickets: 0, revenue: 0 });
+    $('#mySum').textContent = num(all.length) + (all.length === 1 ? ' event' : ' events') + ' · ' + num(sum.tickets) + ' tickets sold · ' + KSN.money(sum.revenue);
+  }
+  $('#evSearch').oninput = renderEvents; $('#evStatus').onchange = renderEvents; $('#myStatus').onchange = renderMine;
+  function onEventAction(ev) {
+    var redraw = function () { show(location.hash.slice(1)); };
     var t = ev.target.closest('[data-hide]');
     if (t) {
       var id = t.getAttribute('data-hide'), hidden = KSN.store.get('ksn-hidden-events', []), i = hidden.indexOf(id);
       if (i >= 0) hidden.splice(i, 1); else hidden.push(id);
       KSN.store.set('ksn-hidden-events', hidden);
       KSN.toast(i >= 0 ? 'Event is visible on the site again.' : 'Event hidden from the public site.');
-      renderEvents(); return;
+      redraw(); return;
     }
     var d = ev.target.closest('[data-del]');
     if (!d) return;
@@ -401,9 +433,11 @@
     KSN.confirmBox('Are you sure you want to delete this event?', ev2 ? ev2.title + ' and its ticket sales will be removed everywhere. This cannot be undone.' : '').then(function (yes) {
       if (!yes) return;
       KSN.deleteEvents([d.getAttribute('data-del')]);   // event + its sales + its hidden flag
-      KSN.toast('Event deleted.'); renderEvents();
+      KSN.toast('Event deleted.'); redraw();
     });
-  });
+  }
+  $('#evRows').addEventListener('click', onEventAction);
+  $('#myRows').addEventListener('click', onEventAction);
 
   /* ================= organizers ================= */
   /* one row per organizer: every registered account + organizer names on events without an account (e.g. KSN's own) */
@@ -422,7 +456,8 @@
       var n = (e.organizer || 'Unknown').toLowerCase();
       return byName[n] || map['name:' + n] || (map['name:' + n] = blank(e.organizer));
     }
-    events().forEach(function (e) { var r = rowFor(e); r.events.push(e); var s = stats(e.id); r.tickets += s.tickets; r.revenue += s.revenue; });
+    // KSN's own events (My Events) are not an organizer's
+    events().filter(function (e) { return !KSN.isOwnerEvent(e); }).forEach(function (e) { var r = rowFor(e); r.events.push(e); var s = stats(e.id); r.tickets += s.tickets; r.revenue += s.revenue; });
     return Object.keys(map).map(function (k) {
       var o = map[k];
       o.handle = o.account ? handleFor(o.account) : KSN.slug(o.name).replace(/-/g, '');
@@ -523,7 +558,8 @@
   });
   $('#dlgClose').onclick = function () { var d = $('#orgDlg'); if (d.close) d.close(); else d.removeAttribute('open'); };
   $('#orgDlg').addEventListener('click', function (ev) { if (ev.target === this) $('#dlgClose').onclick(); });   // click outside closes
-  var RENDER = { overview: renderOverview, events: renderEvents, organizers: renderOrganizers, sales: renderOrders };
+  var RENDER = { overview: renderOverview, events: renderEvents, mine: renderMine, organizers: renderOrganizers, sales: renderOrders };
+  $('#myTick').innerHTML = KSN.tickHTML(KSN.OWNER_ORG, 15);
 
   function openApp() {
     $('#gate').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;

@@ -42,8 +42,13 @@
     })[0] || null;
   };
   KSN.handleOf = function (a) { return a ? (a.handle || KSN.slug(a.brand || a.name || 'organizer').replace(/-/g, '')) : ''; };
+  /* KSN Events itself, for events the owner creates from the owner dashboard (not a login account).
+     Its username "ksn" is reserved (no organizer can take it) and it shows the red KSN tick instead of the blue one. */
+  KSN.OWNER_ORG = { id: 'ksn-owner', name: 'KSN Events', handle: 'ksn', brand: 'ksn', official: true, verified: '2026-12-07', avatar: 'assets/apple-touch-icon.png', bio: 'Events organized by KSN Events, Kigali.' };
+  KSN.isOwnerEvent = function (e) { return !!e && e.ownerId === KSN.OWNER_ORG.id; };
   KSN.findByHandle = function (h) {
     h = String(h || '').replace(/^@/, '').toLowerCase();
+    if (h === KSN.OWNER_ORG.handle) return KSN.OWNER_ORG;
     return KSN.accounts().filter(function (a) { return KSN.handleOf(a).toLowerCase() === h; })[0] || null;
   };
   KSN.saveAccount = function (acc, ownerSetsVerified) {
@@ -76,10 +81,10 @@
   };
   KSN.tickHTML = function (acc, size) {
     if (!KSN.isVerified(acc)) return '';
-    var s = size || 18;
-    return '<span class="v-tick" title="Verified organizer" role="img" aria-label="Verified organizer">' +
+    var s = size || 18, official = !!acc.official, label = official ? 'Official KSN Events' : 'Verified organizer';
+    return '<span class="v-tick' + (official ? ' v-tick-ksn' : '') + '" title="' + label + '" role="img" aria-label="' + label + '">' +
       '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path fill="#1D9BF0" d="M22.5 12c0-1.6-.9-3-2.2-3.7.5-1.4.2-3-.9-4.1-1.1-1.1-2.7-1.4-4.1-.9C14.6 2 13.3 1.2 12 1.2S9.4 2 8.7 3.3c-1.4-.5-3-.2-4.1.9-1.1 1.1-1.4 2.7-.9 4.1C2.4 9 1.5 10.4 1.5 12s.9 3 2.2 3.7c-.5 1.4-.2 3 .9 4.1 1.1 1.1 2.7 1.4 4.1.9.7 1.3 2 2.1 3.3 2.1s2.6-.8 3.3-2.1c1.4.5 3 .2 4.1-.9 1.1-1.1 1.4-2.7.9-4.1 1.3-.7 2.2-2.1 2.2-3.7z"/>' +
+      '<path fill="' + (official ? '#C60B22' : '#1D9BF0') + '" d="M22.5 12c0-1.6-.9-3-2.2-3.7.5-1.4.2-3-.9-4.1-1.1-1.1-2.7-1.4-4.1-.9C14.6 2 13.3 1.2 12 1.2S9.4 2 8.7 3.3c-1.4-.5-3-.2-4.1.9-1.1 1.1-1.4 2.7-.9 4.1C2.4 9 1.5 10.4 1.5 12s.9 3 2.2 3.7c-.5 1.4-.2 3 .9 4.1 1.1 1.1 2.7 1.4 4.1.9.7 1.3 2 2.1 3.3 2.1s2.6-.8 3.3-2.1c1.4.5 3 .2 4.1-.9 1.1-1.1 1.4-2.7.9-4.1 1.3-.7 2.2-2.1 2.2-3.7z"/>' +
       '<path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.8 12.3l2.8 2.8 5.6-6"/></svg></span>';
   };
   KSN.removeAccount = function (id) { rawSet('ksn-accounts', KSN.accounts().filter(function (a) { return a.id !== id; })); };
@@ -217,7 +222,7 @@
         if (a.phone && b.phone && digits(a.phone).length >= 9 && digits(a.phone) === digits(b.phone)) add(a.id, 'Same phone number as @' + KSN.handleOf(b) + '.');
       });
     });
-    var orphans = KSN.store.get('ksn-my-events', []).filter(function (e) { return e.ownerId && !list.some(function (a) { return a.id === e.ownerId; }); });
+    var orphans = KSN.store.get('ksn-my-events', []).filter(function (e) { return e.ownerId && !KSN.isOwnerEvent(e) && !list.some(function (a) { return a.id === e.ownerId; }); });
     return { byAccount: out, orphanEvents: orphans };
   };
   KSN.repairOrganizerData();
@@ -665,10 +670,11 @@
   KSN.renderChrome = function () {
     var h = KSN.$('[data-header]');
     if (h) {
-      var org = h.getAttribute('data-header') === 'organizer';
+      var ownerBar = h.getAttribute('data-header') === 'owner';   // owner pages outside admin.html (e.g. creating a KSN event)
+      var org = ownerBar || h.getAttribute('data-header') === 'organizer';
       h.className = 'site-header' + (h.getAttribute('data-header') === 'overlay' ? ' overlay' : '');
-      var me = org ? KSN.store.get('ksn-organizer', null) : null;
-      var logo = '<a class="brand" href="' + (org ? 'overview.html' : 'index.html') + '"><img src="assets/ksn-logo.png" alt="KSN Events" width="69" height="32"></a>';
+      var me = org && !ownerBar ? KSN.store.get('ksn-organizer', null) : null;
+      var logo = '<a class="brand" href="' + (ownerBar ? 'admin.html' : org ? 'overview.html' : 'index.html') + '"><img src="assets/ksn-logo.png" alt="KSN Events" width="69" height="32"></a>';
 
       if (org) {
         /* dashboard header: logo, notifications bell, profile — no nav links or menu toggle */
