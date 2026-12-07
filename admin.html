@@ -178,7 +178,19 @@
     return fetch(APPROVE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.httpStatus = r.status; return j; }); });
   }
-  function stopWait() { clearTimeout(waitTimer); clearInterval(tickTimer); waitTimer = tickTimer = null; waitReq = null; }
+  /* The waiting request is also kept in this browser (10 minutes at most), so that tapping Allow in
+     owner-approve.html in this same browser can come back here and open the dashboard in that tab. */
+  var WAIT_KEY = 'ksn-owner-wait', OPENED_KEY = 'ksn-owner-opened';
+  var ls = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  function stopWait() {
+    clearTimeout(waitTimer); clearInterval(tickTimer); waitTimer = tickTimer = null;
+    var saved = ls.get(WAIT_KEY);
+    if (waitReq && saved && saved.id === waitReq.id) ls.set(WAIT_KEY, null);
+    waitReq = null;
+  }
   function backToPassword(msg) {
     stopWait();
     $('#waitBox').hidden = true; $('#gateForm').hidden = false;
@@ -189,26 +201,37 @@
       if (r.httpStatus === 429) throw new Error('Too many login tries. Wait 15 minutes and try again.');
       if (r.httpStatus === 401) throw new Error('That password is not correct.');
       if (!r.id || !r.poll) throw new Error('The approval email could not be sent. Try again in a minute.');
-      waitReq = { id: r.id, poll: r.poll, until: new Date(r.expiresAt).getTime() };
-      $('#gateForm').hidden = true; $('#waitBox').hidden = false; $('#waitErr').textContent = '';
-      $('#waitTo').textContent = r.sentTo || 'the owner email';
-      $('#waitCancel').focus();
-      var tick = function () {
-        var s = Math.max(0, Math.round((waitReq.until - Date.now()) / 1000));
-        $('#waitLeft').textContent = 'Waiting for your answer… ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' left';
-      };
-      tick(); tickTimer = setInterval(tick, 1000);
-      poll();
+      var req = { id: r.id, poll: r.poll, until: new Date(r.expiresAt).getTime(), sentTo: r.sentTo || '' };
+      ls.set(WAIT_KEY, req);
+      startWaiting(req);
     });
+  }
+  function startWaiting(req) {
+    waitReq = req;
+    $('#gateForm').hidden = true; $('#waitBox').hidden = false; $('#waitErr').textContent = '';
+    $('#waitTo').textContent = req.sentTo || 'the owner email';
+    $('#waitCancel').focus();
+    var tick = function () {
+      if (!waitReq) return;
+      var s = Math.max(0, Math.round((waitReq.until - Date.now()) / 1000));
+      $('#waitLeft').textContent = 'Waiting for your answer… ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' left';
+    };
+    tick(); tickTimer = setInterval(tick, 1000);
+    poll();
   }
   function poll() {
     var req = waitReq;
     if (!req) return;
     api({ action: 'status', id: req.id, poll: req.poll }).then(function (r) {
       if (req !== waitReq) return;                       // cancelled meanwhile
-      if (r.status === 'allowed') { stopWait(); session.set(true); openApp(); return; }
+      if (r.status === 'allowed') { ls.set(OPENED_KEY, { id: req.id, at: Date.now() }); stopWait(); session.set(true); openApp(); return; }
       if (r.status === 'denied') return backToPassword('Login denied from your email.');
-      if (r.status === 'expired' || r.status === 'used' || r.httpStatus === 404) return backToPassword('No answer within 10 minutes. Sign in again to get a new email.');
+      if (r.status === 'used') {
+        var o = ls.get(OPENED_KEY);
+        if (o && o.id === req.id) return backToPassword('Allowed. The owner dashboard opened in your other tab.');
+        return backToPassword('This login was already used. Sign in again to get a new email.');
+      }
+      if (r.status === 'expired' || r.httpStatus === 404) return backToPassword('No answer within 10 minutes. Sign in again to get a new email.');
       waitTimer = setTimeout(poll, 3000);
     }, function () {
       if (req !== waitReq) return;
@@ -494,7 +517,18 @@
     $('#gate').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
     show(location.hash.slice(1) || 'overview');
   }
-  if (session.get()) openApp(); else showGate();
+  if (session.get()) openApp();
+  else {
+    showGate();
+    // came back from owner-approve.html (Allow tapped in this browser): pick up the waiting login
+    var pending = APPROVE_URL && ls.get(WAIT_KEY);
+    if (pending && pending.id && pending.poll && pending.until > Date.now()) startWaiting(pending);
+    else {
+      if (pending) ls.set(WAIT_KEY, null);
+      var opened = ls.get(OPENED_KEY);
+      if (opened && Date.now() - opened.at < 60000 && /[?&]approved=1/.test(location.search)) $('#gErr').textContent = 'Allowed. The owner dashboard opened in your other tab.';
+    }
+  }
 })();
 </script>
 </body>

@@ -78,7 +78,15 @@
   call('info').then(render, fail);
   function decide(d) {
     $('#oaAllow').disabled = $('#oaDeny').disabled = true; $('#oaErr').textContent = '';
-    call('decide', { d: d }).then(render, function (e) { $('#oaAllow').disabled = $('#oaDeny').disabled = false; fail(e); });
+    call('decide', { d: d }).then(function (r) {
+      render(r);
+      // Allow tapped in the same browser that entered the password: open the dashboard right here
+      var w = null; try { w = JSON.parse(localStorage.getItem('ksn-owner-wait')); } catch (e) {}
+      if (r.status === 'allowed' && w && w.id === id) {
+        $('#oaSub').textContent = 'Opening the owner dashboard…';
+        setTimeout(function () { location.replace('admin.html?approved=1'); }, 250);
+      }
+    }, function (e) { $('#oaAllow').disabled = $('#oaDeny').disabled = false; fail(e); });
   }
   $('#oaAllow').onclick = function () { decide('allow'); };
   $('#oaDeny').onclick = function () { decide('deny'); };
