@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261207f">
+<link rel="stylesheet" href="css/style.css?v=20261207g">
 </head>
 <body>
 <div class="page">
@@ -27,8 +27,8 @@
   <footer data-footer></footer>
 </div>
 
-<script src="js/data.js?v=20261207f"></script>
-<script src="js/common.js?v=20261207f"></script>
+<script src="js/data.js?v=20261207g"></script>
+<script src="js/common.js?v=20261207g"></script>
 <script>
 (function () {
   var $ = KSN.$, esc = KSN.esc, root = $('#root');
@@ -54,8 +54,9 @@
   var past = KSN.hasEnded(e);   // exact end time, not just the date
   var orgAcc = KSN.findByHandle(e.organizer), orgName = (orgAcc && orgAcc.name) || e.organizer;
   var initials = orgName.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
-  var mapSrc = 'https://www.google.com/maps?q=' + encodeURIComponent(e.address || e.venue) + '&output=embed';
-  var mapLink = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.address || e.venue);
+  var spot = e.lat != null && e.lon != null ? e.lat + ',' + e.lon : (e.address || e.venue);   // exact map spot when the place was picked from the search
+  var mapSrc = 'https://www.google.com/maps?q=' + encodeURIComponent(spot) + '&z=16&output=embed';
+  var mapLink = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(spot);
   var DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var dd = KSN.parseDate(e.date), dnum = dd.getDate();
   var ord = dnum + ((dnum % 100 >= 11 && dnum % 100 <= 13) ? 'th' : ['th', 'st', 'nd', 'rd'][dnum % 10] || 'th');

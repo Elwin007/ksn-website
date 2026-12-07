@@ -911,6 +911,21 @@ input.ce-in[type="date"], input.ce-in[type="time"] { color-scheme: dark; }
 .ce-dates .ce-in { font-size: 12px; padding: 0 6px; }
 .ce-loc { display: flex; gap: 6px; }
 .ce-pin { width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1px solid var(--line-2); background: var(--s1); display: flex; align-items: center; justify-content: center; color: var(--soft); }
+/* location search (Create event): list of places in Rwanda, opens above the box */
+.ce-loc-box { position: relative; flex: 1; min-width: 0; }
+.ce-loc-box .ce-in { padding-right: 34px; }
+.ce-loc-box .ce-in:focus { border-color: var(--red); outline: none; }
+.ce-loc-ic { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.ce-loc-list { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 30; margin: 0; padding: 6px; list-style: none; max-height: min(300px, 50vh); overflow-y: auto; background: var(--s1); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.6); }
+.ce-loc-list[hidden] { display: none; }
+.ce-loc-list li[data-i] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.ce-loc-list li[data-i] svg { flex: none; }
+.ce-loc-list li[data-i] span { display: flex; flex-direction: column; min-width: 0; }
+.ce-loc-list li[data-i] b { font-size: 14px; font-weight: 600; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ce-loc-list li[data-i] small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ce-loc-list li[data-i]:hover, .ce-loc-list li.is-on { background: var(--s2); }
+.ce-loc-list li.is-on svg, .ce-loc-list li[data-i]:hover svg { color: var(--red); }
+.ce-loc-note { padding: 10px; font-size: 13px; color: var(--muted); }
 .ce-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }
 .ce-req::before { content: "* "; color: var(--red); }
 .ce-count { align-self: flex-end; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: -2px; }
