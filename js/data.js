@@ -28,7 +28,7 @@ window.SITE = {
   ticketEmailEndpoint: '',
   /* Owner login email approval: the address of the "owner-login" function (Supabase Edge Function using Resend).
      Empty = not connected yet: the owner password alone opens admin.html. See supabase/SETUP.md section 8. */
-  ownerLoginEndpoint: '',
+  ownerLoginEndpoint: 'https://ekiocwvfqujlswlggltg.supabase.co/functions/v1/owner-login',
   contact: {
     phone: '+25078660088',
     whatsapp: '250786650088',
