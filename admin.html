@@ -191,7 +191,7 @@
       if (!r.id || !r.poll) throw new Error('The approval email could not be sent. Try again in a minute.');
       waitReq = { id: r.id, poll: r.poll, until: new Date(r.expiresAt).getTime() };
       $('#gateForm').hidden = true; $('#waitBox').hidden = false; $('#waitErr').textContent = '';
-      $('#waitTo').textContent = (window.SITE && SITE.contact && SITE.contact.email) || 'the owner email';
+      $('#waitTo').textContent = r.sentTo || 'the owner email';
       $('#waitCancel').focus();
       var tick = function () {
         var s = Math.max(0, Math.round((waitReq.until - Date.now()) / 1000));

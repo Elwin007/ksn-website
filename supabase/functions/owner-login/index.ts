@@ -10,7 +10,7 @@
 //   • run supabase/owner-login.sql in the SQL Editor (creates the owner_logins table)
 //   • Secrets (Project Settings → Edge Functions → Secrets):
 //       RESEND_API_KEY = re_xxx                       (never in the website code)
-//       OWNER_EMAIL    = kigalishadesnight@gmail.com  (where the Allow / Deny email goes)
+//       OWNER_EMAIL    = the owner's email (where the Allow / Deny email goes; kept only here, never in the website)
 //       OWNER_FROM     = KSN Events <security@ksn.events>   (optional; needs ksn.events verified in Resend)
 //   • Deploy:  supabase functions deploy owner-login --no-verify-jwt
 //   • Put the function address in js/data.js → ownerLoginEndpoint
@@ -128,7 +128,10 @@ Deno.serve(async (req) => {
         await db.from("owner_logins").update({ status: "expired" }).eq("id", row.id);
         return json({ error: "email", detail: (await r.text()).slice(0, 300) }, 502);
       }
-      return json({ id: row.id, poll, expiresAt: expires.toISOString() });
+      // where it went, partly hidden (the full address stays on the server), e.g. "hb•••••@gmail.com"
+      const [user, domain] = OWNER_EMAIL.split("@");
+      const sentTo = `${user.slice(0, 2)}•••••@${domain ?? ""}`;
+      return json({ id: row.id, poll, expiresAt: expires.toISOString(), sentTo });
     }
 
     /* the request, checked against its secret (link token or polling secret) */
