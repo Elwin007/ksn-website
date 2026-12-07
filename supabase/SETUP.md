@@ -58,3 +58,22 @@ for testing, but anyone who reads the website code could see it. When the databa
 - tickets are signed **on the server** (the key lives only in Supabase secrets), and
 - check-ins are saved in the database, so a ticket scanned once is refused on **every** scanning phone
   (today "already used" is remembered on the phone that scanned it).
+## 8. Owner login: Allow / Deny email
+After the owner password is entered on `admin.html`, an email goes to **kigalishadesnight@gmail.com** with
+**Allow** and **Deny** buttons. The dashboard opens only after you tap **Allow** (within 10 minutes).
+**Deny**, or no answer, refuses the login.
+
+1. **SQL Editor → New query:** paste `supabase/owner-login.sql` and click **Run**.
+2. **Resend** (resend.com): sign up **with kigalishadesnight@gmail.com** and create an API key.
+   - Quick start: without a verified domain, Resend can only send to the email you signed up with —
+     that is exactly the owner email, so it works straight away.
+   - Better (also needed for ticket emails): add and verify `ksn.events` in Resend (DNS records at Namecheap),
+     then add the secret `OWNER_FROM` = `KSN Events <security@ksn.events>`.
+3. **Project Settings → Edge Functions → Secrets:** add
+   - `RESEND_API_KEY` = your Resend key (secret — never in the website or chat)
+   - `OWNER_EMAIL` = `kigalishadesnight@gmail.com`
+4. **Edge Functions → Deploy a new function → Via editor:** name it `owner-login`, paste
+   `supabase/functions/owner-login/index.ts`, turn **off** "Verify JWT", and deploy.
+   (Or with the CLI: `supabase functions deploy owner-login --no-verify-jwt`.)
+5. Put the function address in `js/data.js` → `ownerLoginEndpoint`
+   (e.g. `https://YOUR-PROJECT.supabase.co/functions/v1/owner-login`). Until then the password alone opens the dashboard.

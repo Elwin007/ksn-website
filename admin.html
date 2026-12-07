@@ -25,6 +25,17 @@
       <p class="err" id="gErr" role="alert"></p>
       <button type="submit" class="btn btn-red btn-submit" id="gBtn">Sign in</button>
     </form>
+    <!-- after the right password: wait for Allow / Deny in the owner's email -->
+    <div class="lg" id="waitBox" hidden aria-live="polite">
+      <div class="lg-head"><h2>Check your email</h2><span>Open the email we just sent and tap <b>Allow</b> to open the dashboard.</span></div>
+      <div class="oa-wait">
+        <span class="oa-spin" aria-hidden="true"></span>
+        <span>Sent to <strong id="waitTo"></strong></span>
+        <span id="waitLeft"></span>
+      </div>
+      <p class="err" id="waitErr" role="alert"></p>
+      <button type="button" class="btn btn-submit" id="waitCancel">Cancel</button>
+    </div>
   </main>
 
   <!-- dashboard -->
@@ -151,9 +162,58 @@
   }
   function lockState() { var s = KSN.store.get(LOCK_KEY, { n: 0, until: 0 }); return s && typeof s === 'object' ? s : { n: 0, until: 0 }; }
   function showGate() {
+    stopWait();
     $('#app').hidden = true; $('#logout').hidden = true; $('#gate').hidden = false;
+    $('#gateForm').hidden = false; $('#waitBox').hidden = true;
     $('#gPw').focus();
   }
+
+  /* ---- email approval (needs SITE.ownerLoginEndpoint; see supabase/functions/owner-login) ----
+     right password → the server emails Allow / Deny to the owner → this page waits for the answer */
+  var APPROVE_URL = (window.SITE && SITE.ownerLoginEndpoint) || '', waitTimer = null, tickTimer = null, waitReq = null;
+  function api(body) {
+    return fetch(APPROVE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.httpStatus = r.status; return j; }); });
+  }
+  function stopWait() { clearTimeout(waitTimer); clearInterval(tickTimer); waitTimer = tickTimer = null; waitReq = null; }
+  function backToPassword(msg) {
+    stopWait();
+    $('#waitBox').hidden = true; $('#gateForm').hidden = false;
+    $('#gErr').textContent = msg || ''; $('#gPw').focus();
+  }
+  function askOwnerEmail(pw) {
+    return api({ action: 'start', password: pw }).then(function (r) {
+      if (r.httpStatus === 429) throw new Error('Too many login tries. Wait 15 minutes and try again.');
+      if (r.httpStatus === 401) throw new Error('That password is not correct.');
+      if (!r.id || !r.poll) throw new Error('The approval email could not be sent. Try again in a minute.');
+      waitReq = { id: r.id, poll: r.poll, until: new Date(r.expiresAt).getTime() };
+      $('#gateForm').hidden = true; $('#waitBox').hidden = false; $('#waitErr').textContent = '';
+      $('#waitTo').textContent = (window.SITE && SITE.contact && SITE.contact.email) || 'the owner email';
+      $('#waitCancel').focus();
+      var tick = function () {
+        var s = Math.max(0, Math.round((waitReq.until - Date.now()) / 1000));
+        $('#waitLeft').textContent = 'Waiting for your answer… ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' left';
+      };
+      tick(); tickTimer = setInterval(tick, 1000);
+      poll();
+    });
+  }
+  function poll() {
+    var req = waitReq;
+    if (!req) return;
+    api({ action: 'status', id: req.id, poll: req.poll }).then(function (r) {
+      if (req !== waitReq) return;                       // cancelled meanwhile
+      if (r.status === 'allowed') { stopWait(); session.set(true); openApp(); return; }
+      if (r.status === 'denied') return backToPassword('Login denied from your email.');
+      if (r.status === 'expired' || r.status === 'used' || r.httpStatus === 404) return backToPassword('No answer within 10 minutes. Sign in again to get a new email.');
+      waitTimer = setTimeout(poll, 3000);
+    }, function () {
+      if (req !== waitReq) return;
+      $('#waitErr').textContent = 'Connection problem — still trying…';
+      waitTimer = setTimeout(poll, 5000);
+    });
+  }
+  $('#waitCancel').onclick = function () { backToPassword('Login cancelled.'); };
   var checking = false;
   $('#gateForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -164,7 +224,14 @@
     checking = true; $('#gBtn').disabled = true; $('#gErr').textContent = '';
     ownerCheck(pw).then(function (ok) {
       checking = false; $('#gBtn').disabled = false;
-      if (ok) { KSN.store.set(LOCK_KEY, { n: 0, until: 0 }); $('#gPw').value = ''; session.set(true); openApp(); return; }
+      if (ok) {
+        KSN.store.set(LOCK_KEY, { n: 0, until: 0 });
+        if (!APPROVE_URL) { $('#gPw').value = ''; session.set(true); openApp(); return; }   // email approval not connected yet
+        checking = true; $('#gBtn').disabled = true; $('#gBtn').textContent = 'Sending email…';
+        askOwnerEmail(pw).then(function () { $('#gPw').value = ''; }, function (e) { $('#gErr').textContent = (e instanceof TypeError || !e.message) ? 'Could not reach KSN Events. Check your connection and try again.' : e.message; })
+          .then(function () { checking = false; $('#gBtn').disabled = false; $('#gBtn').textContent = 'Sign in'; });
+        return;
+      }
       var n = (lock.n || 0) + 1;
       KSN.store.set(LOCK_KEY, n >= MAX_TRIES ? { n: 0, until: Date.now() + LOCK_MIN * 60000 } : { n: n, until: 0 });
       $('#gErr').textContent = n >= MAX_TRIES ? 'Too many wrong tries. Try again in ' + LOCK_MIN + ' min.' : 'That password is not correct.';

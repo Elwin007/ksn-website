@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner login request · KSN EVENTS</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Opened from the "Owner login: Allow or Deny?" email. One tap answers; nothing happens just by opening the link
+     (some email scanners open every link). -->
+<div class="page">
+  <main class="lg-main">
+    <div class="lg oa" id="box" aria-live="polite">
+      <div class="lg-head"><h2 id="oaTitle">Owner login request</h2><span id="oaSub">Loading the request…</span></div>
+      <dl class="oa-info" id="oaInfo" hidden>
+        <dt>Time</dt><dd id="oaTime"></dd>
+        <dt>Device</dt><dd id="oaDevice"></dd>
+        <dt id="oaIpL">IP address</dt><dd id="oaIp"></dd>
+      </dl>
+      <div class="oa-btns" id="oaBtns" hidden>
+        <button type="button" class="btn oa-allow" id="oaAllow">Allow</button>
+        <button type="button" class="btn btn-red" id="oaDeny">Deny</button>
+      </div>
+      <p class="err" id="oaErr" role="alert"></p>
+    </div>
+  </main>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function () {
+  var $ = KSN.$, url = (window.SITE && SITE.ownerLoginEndpoint) || '';
+  var q = new URLSearchParams(location.search), id = q.get('id') || '', t = q.get('t') || '', want = q.get('d') === 'allow' ? 'allow' : 'deny';
+  if (history.replaceState) history.replaceState(null, '', 'owner-approve.html');   // keep the secret link out of the history bar
+  function call(action, extra) {
+    var body = { action: action, id: id, t: t };
+    for (var k in extra) body[k] = extra[k];
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
+  }
+  var TEXT = {
+    pending: ['Was this you?', 'Someone entered the owner password. Tap Allow to let them in, or Deny to block it.'],
+    allowed: ['Login allowed ✓', 'The owner dashboard is opening on that device.'],
+    used: ['Login allowed ✓', 'The owner dashboard was opened on that device.'],
+    denied: ['Login denied', 'That device was not let in. If it was not you, change the owner password.'],
+    expired: ['Request expired', 'Nobody answered within 10 minutes, so that login was refused. Sign in again to get a new email.']
+  };
+  function render(r) {
+    var s = TEXT[r.status] || TEXT.expired;
+    $('#oaTitle').textContent = s[0]; $('#oaSub').textContent = s[1];
+    $('#box').className = 'lg oa oa-' + r.status;
+    $('#oaInfo').hidden = false;
+    $('#oaTime').textContent = (r.time || '') + ' (Kigali)'; $('#oaDevice').textContent = r.device || 'Unknown';
+    $('#oaIp').textContent = r.ip || ''; $('#oaIp').hidden = $('#oaIpL').hidden = !r.ip;
+    $('#oaBtns').hidden = r.status !== 'pending';
+    if (r.status === 'pending') (want === 'allow' ? $('#oaAllow') : $('#oaDeny')).focus();
+  }
+  function fail(e) {
+    $('#oaSub').textContent = '';
+    $('#oaErr').textContent = e && e.error === 'not_found' ? 'This link is not valid. Use the newest email.' : 'Could not reach KSN Events. Check your connection and try again.';
+  }
+  if (!url) { $('#oaSub').textContent = ''; $('#oaErr').textContent = 'Email approval is not switched on yet.'; return; }
+  if (!id || !t) { fail({ error: 'not_found' }); return; }
+  call('info').then(render, fail);
+  function decide(d) {
+    $('#oaAllow').disabled = $('#oaDeny').disabled = true; $('#oaErr').textContent = '';
+    call('decide', { d: d }).then(render, function (e) { $('#oaAllow').disabled = $('#oaDeny').disabled = false; fail(e); });
+  }
+  $('#oaAllow').onclick = function () { decide('allow'); };
+  $('#oaDeny').onclick = function () { decide('deny'); };
+})();
+</script>
+</body>
+</html>

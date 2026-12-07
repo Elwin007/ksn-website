@@ -26,6 +26,9 @@ window.SITE = {
   /* Email: the address of the "send-tickets" function (Supabase Edge Function using Resend).
      Empty = not connected yet: buyers download their PDF tickets instead. See supabase/SETUP.md. */
   ticketEmailEndpoint: '',
+  /* Owner login email approval: the address of the "owner-login" function (Supabase Edge Function using Resend).
+     Empty = not connected yet: the owner password alone opens admin.html. See supabase/SETUP.md section 8. */
+  ownerLoginEndpoint: '',
   contact: {
     phone: '+25078660088',
     whatsapp: '250786650088',

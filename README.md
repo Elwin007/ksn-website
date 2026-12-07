@@ -22,6 +22,9 @@ Static website built from the KSN Events design (plain HTML, CSS and JavaScript,
 `admin.html` (not linked from the site — bookmark it). It opens only with the one fixed owner password, the same on every device.
 Only a salted PBKDF2 fingerprint of it is in the code (`OWNER` in `admin.html`), never the password itself. After 5 wrong tries
 the sign-in locks for 15 minutes on that device. To change the password, make a new salt + hash and replace `OWNER`.
+**Email approval:** once `ownerLoginEndpoint` is set (supabase/SETUP.md section 8), the right password sends an email to
+kigalishadesnight@gmail.com with **Allow** / **Deny**; the dashboard opens only after **Allow** (10 minutes to answer).
+If you change the password, also update `OWNER_PW_SALT` / `OWNER_PW_HASH` in the `owner-login` function.
 Sections: **Overview** (sales, orders, tickets, organizers, live events, sales by event), **All sales** (every ticket sale, newest first, with search),
 **All events** (hide/show any event on the public site, delete organizer-created events) and **Organizers** (every
 registered organizer with search; **View info** opens their account details, bio, sales, events and cash-outs).
