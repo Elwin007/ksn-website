@@ -779,15 +779,19 @@
 
   /* ---------- Edit image: square crop with zoom, rotate and drag ----------
      The result is a square JPG of at most 1200 × 1200 px (never enlarged beyond the photo's own detail). */
-  KSN.editImage = function (img, done) {
+  /* opts (all optional): aspect = frame width / height (1 = square), round = round frame (profile photos),
+     max = longest side of the result in px, title = window title, shape = word used in the hints */
+  KSN.editImage = function (img, done, opts) {
+    opts = opts || {};
+    var AR = opts.aspect || 1, MAX = opts.max || 1200, ROUND = !!opts.round, SHAPE = opts.shape || (ROUND ? 'circle' : AR === 1 ? 'square' : 'frame');
     var dlg = document.createElement('dialog');
-    dlg.className = 'ie-dlg';
+    dlg.className = 'ie-dlg' + (AR > 1.6 ? ' ie-wide' : '');
     dlg.setAttribute('aria-labelledby', 'ieTitle');
     dlg.innerHTML =
-      '<div class="ie-head"><h2 id="ieTitle">Edit image</h2>' +
+      '<div class="ie-head"><h2 id="ieTitle">' + KSN.esc(opts.title || 'Edit image') + '</h2>' +
         '<button type="button" class="ie-x" aria-label="Close without changes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div class="ie-stage" tabindex="0" aria-label="Drag to move the image inside the square. Arrow keys move it, plus and minus zoom."><canvas></canvas></div>' +
-      '<p class="ie-hint">Drag the image to position it inside the square.</p>' +
+      '<div class="ie-stage" tabindex="0" aria-label="Drag to move the image inside the ' + SHAPE + '. Arrow keys move it, plus and minus zoom."><canvas></canvas></div>' +
+      '<p class="ie-hint">Drag the image to position it inside the ' + SHAPE + '.</p>' +
       '<div class="ie-ctrls">' +
         // − / + zoom out / in; ↺ / ↻ turn a quarter left / right (the sliders follow)
         '<div class="ie-row"><button type="button" class="ie-i" data-zoom="-1" aria-label="Zoom out" title="Zoom out" disabled>−</button><input type="range" class="ie-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><button type="button" class="ie-i" data-zoom="1" aria-label="Zoom in" title="Zoom in">+</button></div>' +
@@ -798,18 +802,19 @@
     var stage = dlg.querySelector('.ie-stage'), cv = dlg.querySelector('canvas'), ctx = cv.getContext('2d');
     var zoomIn = dlg.querySelector('.ie-zoom'), rotIn = dlg.querySelector('.ie-rot');
     var iw = img.naturalWidth, ih = img.naturalHeight;
-    var W = 0, H = 0, F = 0, dpr = Math.max(1, window.devicePixelRatio || 1);
+    var W = 0, H = 0, FW = 0, FH = 0, dpr = Math.max(1, window.devicePixelRatio || 1);
     var st = { z: 1, r: 0, x: 0, y: 0 };   // zoom, rotation (deg), offset of the image centre from the frame centre (stage px)
-    function base() { return F / Math.min(iw, ih); }   // zoom 1 = the short side fills the square
+    function base() { return Math.max(FW / iw, FH / ih); }   // zoom 1 = the image just covers the frame
     function scale() { return base() * st.z; }
     function clamp() {   // keep the square covered by the image (exact when not rotated)
       var s = scale(), a = Math.abs(st.r) * Math.PI / 180, c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a));
       var bw = (iw * c + ih * n) * s, bh = (iw * n + ih * c) * s;   // bounding box of the rotated image
-      var mx = Math.max(0, (bw - F) / 2), my = Math.max(0, (bh - F) / 2);
+      var mx = Math.max(0, (bw - FW) / 2), my = Math.max(0, (bh - FH) / 2);
       st.x = Math.max(-mx, Math.min(mx, st.x)); st.y = Math.max(-my, Math.min(my, st.y));
     }
     function layout() {
-      W = stage.clientWidth; H = stage.clientHeight; F = Math.round(Math.min(W, H) * 0.9);
+      W = stage.clientWidth; H = stage.clientHeight;
+      FW = Math.round(Math.min(W * 0.9, H * 0.9 * AR)); FH = Math.round(FW / AR);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
       clamp(); draw();
     }
@@ -822,12 +827,16 @@
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
       ctx.imageSmoothingQuality = 'high';
       paint(ctx, W / 2, H / 2, 1);
-      var fx = (W - F) / 2, fy = (H - F) / 2;
-      ctx.fillStyle = 'rgba(0,0,0,.62)';   // darken everything outside the square
-      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(fx, fy, F, F); ctx.fill('evenodd');
-      ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2; ctx.strokeRect(fx + 1, fy + 1, F - 2, F - 2);
+      var fx = (W - FW) / 2, fy = (H - FH) / 2;
+      ctx.fillStyle = 'rgba(0,0,0,.62)';   // darken everything outside the frame
+      ctx.beginPath(); ctx.rect(0, 0, W, H);
+      if (ROUND) ctx.ellipse(W / 2, H / 2, FW / 2, FH / 2, 0, 0, Math.PI * 2); else ctx.rect(fx, fy, FW, FH);
+      ctx.fill('evenodd');
+      ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2; ctx.beginPath();
+      if (ROUND) ctx.ellipse(W / 2, H / 2, FW / 2 - 1, FH / 2 - 1, 0, 0, Math.PI * 2); else ctx.rect(fx + 1, fy + 1, FW - 2, FH - 2);
+      ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath();   // rule-of-thirds guides
-      for (var i = 1; i < 3; i++) { ctx.moveTo(fx + F * i / 3, fy); ctx.lineTo(fx + F * i / 3, fy + F); ctx.moveTo(fx, fy + F * i / 3); ctx.lineTo(fx + F, fy + F * i / 3); }
+      for (var i = 1; i < 3; i++) { ctx.moveTo(fx + FW * i / 3, fy); ctx.lineTo(fx + FW * i / 3, fy + FH); ctx.moveTo(fx, fy + FH * i / 3); ctx.lineTo(fx + FW, fy + FH * i / 3); }
       ctx.stroke();
     }
     function setZoom(z) {
@@ -867,11 +876,11 @@
     dlg.querySelector('.ie-x').onclick = dlg.querySelector('.ie-cancel').onclick = function () { close(null); };
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); close(null); });   // Esc
     dlg.querySelector('.ie-ok').onclick = function () {
-      // output: the square area, at most 1200 px, never larger than the photo's own pixels in that square
-      var N = Math.max(1, Math.min(1200, Math.round(F / scale()))), out = document.createElement('canvas');
-      out.width = out.height = N;
-      var c = out.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, N, N); c.imageSmoothingQuality = 'high';
-      paint(c, N / 2, N / 2, N / F);
+      // output: the frame area, longest side at most MAX px, never larger than the photo's own pixels in that area
+      var long = Math.max(FW, FH), N = Math.max(1, Math.min(MAX, Math.round(long / scale()))), k = N / long, out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(FW * k)); out.height = Math.max(1, Math.round(FH * k));
+      var c = out.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, out.width, out.height); c.imageSmoothingQuality = 'high';
+      paint(c, out.width / 2, out.height / 2, k);
       close(out.toDataURL('image/jpeg', 0.85));
     };
     window.addEventListener('resize', layout);
