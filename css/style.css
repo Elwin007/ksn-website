@@ -589,7 +589,7 @@ select.in { appearance: none; background-image: url("data:image/svg+xml,%3Csvg x
 .ticket-frame canvas { width: 100%; height: 100%; display: block; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .row-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 /* organizer: Scan tickets */
-.sc-ev { max-width: 100%; }
+.sc-ev { max-width: min(100%, 420px); min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .sc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .sc-card { background: var(--s1); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .sc-cam { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 460px; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line-2); }
@@ -768,7 +768,8 @@ input.ov-ctl[type="date"] { color-scheme: dark; min-width: 150px; }
 @media (max-width: 640px) {
   .ov-bar { padding: 14px; }
   .ov-bar h1 { flex-basis: 100%; }
-  .ov-filters { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .ov-filters { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ov-filters .sc-ev { grid-column: 1 / -1; width: 100%; max-width: 100%; }
   input.ov-ctl[type="date"] { min-width: 0; width: 100%; }
   .stat { padding: 16px; }
   .stat b { font-size: 22px; }
