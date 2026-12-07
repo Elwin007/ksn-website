@@ -16,3 +16,5 @@ create index if not exists owner_logins_created_idx on public.owner_logins (crea
 -- no policies = nobody can read or change it from the website; the function uses the service role
 alter table public.owner_logins enable row level security;
 revoke all on public.owner_logins from anon, authenticated;
+-- newer Supabase projects don't grant table rights automatically: let the function (service role) use it
+grant select, insert, update, delete on public.owner_logins to service_role;
