@@ -18,7 +18,7 @@ window.SITE = {
   categories: ['Concerts', 'Parties', 'Festivals', 'Sports', 'Comedy'],
   /* "Continue with Google": paste your Google OAuth Client ID here (looks like 1234-abc.apps.googleusercontent.com).
      How to get it: see "Google sign-in" in README.md. Empty = the button explains that it is not set up yet. */
-  googleClientId: '',
+  googleClientId: '251703219078-9ncrfvfv5d97dou34dj34ql2v24n15tv.apps.googleusercontent.com',
   /* Tickets: every ticket's QR code carries a digital signature made with this key, so a made-up or
      edited ticket fails at the door. DEMO KEY: anyone who reads the website code can see it. When Supabase
      is connected, signing moves to the server (supabase/functions/send-tickets) and this key is removed. */

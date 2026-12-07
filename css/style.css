@@ -86,6 +86,19 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; }
 .icon-btn { width: 29px; height: 29px; border-radius: 4px; background: var(--red); color: var(--white); display: flex; align-items: center; justify-content: center; transition: background .15s; }
 .icon-btn:hover { background: var(--red-dark); color: var(--white); }
 .foot-copy { border-top: 1px solid var(--line); padding: 16px 56px; color: var(--muted); font-size: 13px; }
+.foot-copy a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.foot-copy a:hover { color: #fff; }
+
+/* Privacy policy page */
+.legal { max-width: 760px; padding-top: 40px; padding-bottom: 72px; line-height: 1.65; overflow-wrap: break-word; }
+.legal h1 { font-size: clamp(28px, 6vw, 40px); font-weight: 800; margin: 0 0 6px; }
+.legal-date { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+.legal h2 { font-size: 20px; font-weight: 700; margin: 32px 0 10px; }
+.legal p, .legal li { color: #d4d4d4; font-size: 16px; }
+.legal ul { padding-left: 20px; margin: 0 0 12px; }
+.legal li { margin-bottom: 8px; }
+.legal a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 480px) { .legal { padding-top: 28px; } .legal p, .legal li { font-size: 15px; } }
 
 /* ---------- Home: banners ---------- */
 .feat { padding-top: 24px; }

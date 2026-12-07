@@ -696,7 +696,7 @@
               iconLink(c.youtube, 'KSN Events on YouTube', 'youtube', true) +
             '</div>' +
           '</div>' +
-        '</div><div class="foot-copy">© ' + new Date().getFullYear() + ' KSN Events · Kigali, Rwanda</div></div>';
+        '</div><div class="foot-copy">© ' + new Date().getFullYear() + ' KSN Events · Kigali, Rwanda · <a href="privacy.html">Privacy</a></div></div>';
     }
   };
 
