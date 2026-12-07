@@ -152,19 +152,20 @@
     }
     KSN.hashPassword($('#sPw').value).then(function (h) { f.pwHash = h; created(f, false); });
   });
-  /* after "Create account": save the account (not signed in yet) and go to the Log in form */
+  /* after "Create account": save the account.
+     Google sign-up → Google already confirmed who they are, so they go straight to their dashboard.
+     Email sign-up → go to the Log in form. */
   function created(f, google) {
     KSN.saveAccount(f);
     if (KSN.repairOrganizerData) KSN.repairOrganizerData();
+    if (google) { enter(KSN.findAccount(f.email) || f); return; }
     $('#signupForm').reset();
     setMode('login');   // also clears the Google sign-up details
     if (history.replaceState) history.replaceState(null, '', 'login.html');
     $('#user').value = f.email; $('#pw').value = '';
-    $('#loginNote').textContent = 'Account created. ' + (google && !f.pwHash
-      ? 'Click "Continue with Google" to log in.'
-      : 'Log in with your email or phone number and your password.');
+    $('#loginNote').textContent = 'Account created. Log in with your email or phone number and your password.';
     $('#loginNote').hidden = false;
-    (google && !f.pwHash ? $('#google') : $('#pw')).focus();
+    $('#pw').focus();
     window.scrollTo(0, 0);
   }
   $('#forgot').onclick = function (ev) { ev.preventDefault(); KSN.toast('Contact us on WhatsApp or email to reset your password.'); };
